@@ -2,9 +2,10 @@
 
 **Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
 
-Every contractor payment splits itself correctly: **net pay to the subcontractor, CIS tax to a locked vault, and a receipt on
-chain, in one all-or-nothing Solana transaction.** Before any money moves, it checks the rate HMRC verified, takes tax from labour
-only, and refuses invoices that weren't signed by the subcontractor.
+Every contractor payment **carries its tax rule**: net pay to the subcontractor, CIS tax to a locked vault, and a receipt on
+chain, in one all-or-nothing Solana transaction. The rule lives in the payment, not in a payroll setting someone forgets.
+Before any money moves, it checks the rate HMRC verified, takes tax from labour only, and refuses invoices that weren't signed
+by the subcontractor.
 
 ## The problem, from the organisers' own data
 UK construction runs on the Construction Industry Scheme (CIS): the contractor deducts tax from a subcontractor's **labour**

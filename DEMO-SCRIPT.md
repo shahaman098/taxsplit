@@ -1,7 +1,8 @@
 # 2-minute demo script (a teammate narrates, no AI voice)
 
 **0:00–0:20 · The problem, on real data**
-"Sam is a builder, registered for 20% tax. His contractors take the tax off his pay by hand." Click **Replay with TaxSplit**.
+"Sam is a builder, registered for 20% tax. His contractors take the tax off his pay by hand — the rule lives in a payroll setting,
+not in the payment." Click **Replay with TaxSplit**.
 "From October, Brixmoor took 30%. Calloway taxed his materials. £714 of Sam's money, held back for months. Every row is his real
 bank statement."
 
