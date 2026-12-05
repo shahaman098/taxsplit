@@ -140,7 +140,7 @@ export async function findPrior(inv) {
 // This is the proof a bookkeeper or judge can check without trusting the app that sent it.
 const RECEIPT_RE = /^TAXSPLIT v1 (\S+) UTR (\S+) labour (\d+) materials (\d+) CIS (\d+)% tax (\d+) net (\d+) h ([0-9a-f]+)$/;
 
-export async function verifyReceipt(signature) {
+export async function verifyReceipt(signature, expectedAccounts) {
   const checks = [];
   const add = (id, ok, label, detail, extra = {}) => checks.push({ id, ok, label, detail, ...extra });
   let tx;
@@ -178,7 +178,7 @@ export async function verifyReceipt(signature) {
   add('hash', invoiceHash(inv).startsWith(hash), 'Invoice hash matches the memo', `Memo hash ${hash} vs ${invoiceHash(inv).slice(0, 12)} from the signed invoice.`);
 
   const sub = readJson('data/subcontractors.json', {})[inv.subcontractor];
-  const cfg = readJson('data/config.json', null);
+  const cfg = expectedAccounts ?? readJson('data/config.json', null);
   add('utr', utr === inv.utr, 'UTR matches the invoice', utr === inv.utr ? `UTR ${utr}.` : `Memo UTR ${utr} vs invoice ${inv.utr}.`);
   add('rate', Number(rate) === Number(sub?.verification?.rate), 'CIS rate matches the HMRC verification', `${rate}% in the memo vs ${sub?.verification?.rate ?? 'no verified rate'}% on file.`);
   add('address', inv.payTo === sub?.payTo, 'Payee is the address on file', inv.payTo === sub?.payTo ? `Pays ${short(inv.payTo)}.` : `Invoice asks for ${short(inv.payTo)}; file has ${short(sub?.payTo)}.`);
@@ -190,8 +190,14 @@ export async function verifyReceipt(signature) {
     const delta = BigInt(p.uiTokenAmount.amount) - BigInt(before?.uiTokenAmount.amount || '0');
     return { mint: p.mint, owner: p.owner, delta };
   }).filter((x) => x.delta !== 0n);
-  const netLeg = deltas.find((d) => d.owner === sub?.payTo && d.delta === BigInt(expected.net));
-  const taxLeg = deltas.find((d) => d.owner === cfg?.vault && d.delta === BigInt(expected.tax));
+  const mintDeltas = deltas.filter((d) => !cfg?.mint || d.mint === cfg.mint);
+  if (expectedAccounts) console.log('DEBUG verifyReceipt', JSON.stringify({ cfg, deltas, mintDeltas, sub: sub?.payTo }));
+  const netLeg = mintDeltas.find((d) => d.owner === sub?.payTo && d.delta === BigInt(expected.net));
+  const taxLeg = mintDeltas.find((d) => d.owner === cfg?.vault && d.delta === BigInt(expected.tax));
+  if (expectedAccounts?.payer) {
+    const payer = tx.transaction.message.accountKeys[0];
+    add('payer', payer?.signer && payer.pubkey.toBase58() === expectedAccounts.payer, 'Expected payer signed the transaction', `The expected payer is ${short(expectedAccounts.payer)}.`);
+  }
   add('net-leg', !!netLeg, 'Net pay reached the subcontractor', netLeg ? `${gbp(expected.net)} to ${short(netLeg.owner)}.` : `No +${gbp(expected.net)} transfer to ${short(sub?.payTo)}.`);
   add('tax-leg', !!taxLeg, 'CIS tax reached the tax vault', taxLeg ? `${gbp(expected.tax)} to ${short(taxLeg.owner)}.` : `No +${gbp(expected.tax)} transfer to ${short(cfg?.vault)}.`);
 
@@ -200,6 +206,7 @@ export async function verifyReceipt(signature) {
     checks,
     signature,
     explorer: explorer(signature),
+    blockTime: tx.blockTime,
     receipt: {
       invoiceId,
       utr,

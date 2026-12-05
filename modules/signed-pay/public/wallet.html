@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaxSplit · Wallet &amp; receipts</title>
+<style>
+  :root { --ink:#16181d; --muted:#5f6672; --line:#e3e6eb; --bg:#f6f7f9; --accent:#5b3df5; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 28px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+  .brand { font-size:20px; font-weight:700; }
+  main { max-width:1060px; margin:36px auto; padding:0 20px 32px; }
+  h1 { font-size:clamp(25px, 5vw, 32px); line-height:1.2; margin:0; }
+  h2 { font-size:20px; line-height:1.25; margin:0 0 14px; }
+  p { margin:0; }
+  .intro { color:var(--muted); margin:8px 0 20px; }
+  .workspace { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .workspace { grid-template-columns:minmax(0, 1fr); } }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:10px; padding:clamp(16px, 4vw, 24px); }
+  label { display:block; font-weight:600; margin-bottom:8px; }
+  .controls, .examples { display:flex; gap:8px; }
+  .examples { margin-top:12px; flex-wrap:wrap; }
+  input, button { font:inherit; border-radius:8px; padding:10px 12px; }
+  input { flex:1; min-width:0; color:var(--ink); border:1px solid #aeb3bc; }
+  button { cursor:pointer; font-weight:600; }
+  button[type=submit] { background:var(--accent); color:#fff; border:1px solid var(--accent); padding-inline:18px; }
+  button:disabled { opacity:.65; cursor:wait; }
+  .wallet-control { display:flex; align-items:center; gap:8px; background:#fff5ed; color:#42261a; border:1px solid #f1ceb8; padding:7px 12px; }
+  .wallet-control img { width:20px; height:20px; object-fit:contain; }
+  .wallet-feedback { display:flex; width:100%; flex-wrap:wrap; align-items:baseline; justify-content:flex-end; gap:4px 10px; }
+  .wallet-feedback[hidden] { display:none; }
+  .wallet-feedback a { color:var(--accent); }
+  @media (max-width:420px) { header { padding-inline:20px; } .wallet-feedback { justify-content:flex-start; } }
+  .examples button { background:var(--bg); color:var(--ink); border:1px solid var(--line); font-size:13px; padding:6px 10px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .scope { margin-top:16px; }
+  .receipt { margin:0; }
+  .receipt > div { display:grid; grid-template-columns:minmax(80px, .45fr) minmax(0, 1fr); gap:8px 12px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .receipt dt { color:var(--muted); }
+  .receipt dd { margin:0; overflow-wrap:anywhere; font-weight:600; }
+  .receipt code { font-size:12px; }
+  .receipt-status { color:#137a3f; }
+  .receipt-link { display:inline-block; margin-top:14px; color:var(--accent); font-weight:600; }
+  .answer { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
+  .answer .error { color:var(--bad); }
+  .payments { list-style:none; margin:12px 0 0; padding:0; }
+  .payments li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:12px; border:1px solid var(--line); border-radius:8px; }
+  .payments li + li { margin-top:8px; }
+  .payments a { color:var(--accent); font-size:14px; font-weight:600; }
+</style>
+<link rel="stylesheet" href="/workspace.css">
+</head>
+<body class="workspace-themed">
+<div class="workspace-shell">
+<aside class="workspace-sidebar">
+  <div class="workspace-brand"><span class="workspace-mark"></span>TaxSplit</div>
+  <nav class="workspace-nav" aria-label="TaxSplit workspace">
+    <a href="/">Contractor payouts</a>
+    <a href="/invoices/">Supplier invoices</a>
+    <a href="/receipts/" aria-current="page">Wallet &amp; receipts</a>
+  </nav>
+  <div class="workspace-context">Solana devnet · tGBP test token</div>
+</aside>
+<div class="workspace-main">
+<nav class="workspace-nav workspace-mobile" aria-label="TaxSplit workspace">
+  <a href="/">Contractor payouts</a>
+  <a href="/invoices/">Supplier invoices</a>
+  <a href="/receipts/" aria-current="page">Wallet &amp; receipts</a>
+</nav>
+<header>
+  <span class="brand">Wallet &amp; receipts</span>
+  <button class="wallet-control" id="connect-metamask" type="button">
+    <img src="./wallet-assets/metamask-fox.svg" alt="" width="20" height="20">
+    <span>Connect MetaMask</span>
+  </button>
+  <div class="wallet-feedback meta" id="wallet-feedback" hidden>
+    <span id="wallet-status" role="status"></span>
+    <a id="wallet-install" href="https://metamask.com/download/" target="_blank" rel="noopener noreferrer" hidden>Get MetaMask</a>
+  </div>
+</header>
+<main>
+  <h1>Verify a payment</h1>
+  <p class="intro">Find contractor payouts and supplier payments, then trace them to their receipts on Solana devnet.</p>
+  <div class="workspace">
+  <section class="panel" aria-labelledby="receipt-heading">
+    <h2 id="receipt-heading">Payment receipt</h2>
+    <p id="receipt-status" class="meta" role="status">Loading the devnet receipt…</p>
+    <div id="receipt-details" hidden>
+      <dl class="receipt">
+        <div><dt>Supplier</dt><dd id="receipt-supplier"></dd></div>
+        <div><dt>Amount</dt><dd id="receipt-amount"></dd></div>
+        <div><dt>Status</dt><dd class="receipt-status" id="receipt-finality"></dd></div>
+        <div><dt>Payment memo</dt><dd><code id="receipt-memo"></code></dd></div>
+      </dl>
+      <a id="receipt-link" class="receipt-link" target="_blank" rel="noopener noreferrer">Open in Solana Explorer</a>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="ask-heading">
+    <h2 id="ask-heading">Ask the demo wallet</h2>
+    <form id="ask">
+      <label for="question">Ask a payment question</label>
+      <div class="controls">
+        <input id="question" name="q" maxlength="160" required aria-describedby="scope" placeholder="Was HB-0445 paid?">
+        <button type="submit">Ask</button>
+      </div>
+    </form>
+    <div class="examples" aria-label="Example questions">
+      <button type="button">Was HB-0445 paid?</button>
+      <button type="button">Was BE-4371 paid?</button>
+      <button type="button">Latest payment</button>
+      <button type="button">Show Brewline payments</button>
+    </div>
+    <p id="scope" class="meta scope">Answers use the verified receipts from both payment flows. MetaMask is optional.</p>
+    <div class="answer" id="answer" aria-live="polite" hidden>
+      <p id="message"></p>
+      <ul id="payments" class="payments" hidden></ul>
+    </div>
+  </section>
+  </div>
+</main>
+</div>
+</div>
+<script>
+const form = document.querySelector('#ask');
+const question = document.querySelector('#question');
+const ask = form.querySelector('button');
+const answer = document.querySelector('#answer');
+const message = document.querySelector('#message');
+const payments = document.querySelector('#payments');
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+});
+
+async function lookupPayment(value) {
+  const response = await fetch(`./api/wallet/ask?${new URLSearchParams({ q: value })}`, {
+    signal: AbortSignal.timeout(12000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+const tgbp = pence => `${(pence / 100).toFixed(2)} tGBP`;
+const amountText = ({ amountPence, netPence, taxPence }) => netPence == null ? tgbp(amountPence)
+  : `${tgbp(netPence)} net + ${tgbp(taxPence)} CIS`;
+const statusText = ({ status }) => status === 'finalized' ? 'Finalized' : 'Confirmed';
+
+async function showDemoReceipt() {
+  const status = document.querySelector('#receipt-status');
+  const id = location.pathname.startsWith('/receipts/') ? 'HB-0445' : 'BE-4371';
+  document.querySelector('#receipt-heading').textContent = `${id} payment receipt`;
+  try {
+    const { payments } = await lookupPayment(id);
+    const payment = payments.find(({ invoiceId }) => invoiceId === id);
+    if (!payment) {
+      status.textContent = 'No verified receipt is available for this invoice.';
+      return;
+    }
+
+    document.querySelector('#receipt-supplier').textContent = payment.supplier;
+    document.querySelector('#receipt-amount').textContent = amountText(payment);
+    document.querySelector('#receipt-finality').textContent = `${statusText(payment)} on devnet`;
+    document.querySelector('#receipt-memo').textContent = payment.memo;
+    document.querySelector('#receipt-link').href = payment.explorer;
+    document.querySelector('#receipt-details').hidden = false;
+    status.hidden = true;
+  } catch {
+    status.textContent = 'The receipt could not be loaded. Try the payment lookup.';
+  }
+}
+
+function showPayment(payment) {
+  const item = document.createElement('li');
+  const details = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = `${payment.invoiceId} · ${payment.supplier}`;
+  const meta = document.createElement('p');
+  meta.className = 'meta';
+  const time = payment.blockTime == null ? '' : ` · ${dateFormat.format(payment.blockTime * 1000)} UTC`;
+  meta.textContent = `${amountText(payment)} · ${statusText(payment)}${time}`;
+  details.append(title, meta);
+
+  const link = document.createElement('a');
+  link.href = payment.explorer;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'View transaction on Solana Explorer';
+  link.setAttribute('aria-label', `View ${payment.invoiceId} transaction on Solana Explorer`);
+  item.append(details, link);
+  return item;
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const value = question.value.trim();
+  if (!value || ask.disabled) return;
+
+  ask.disabled = true;
+  answer.hidden = false;
+  answer.setAttribute('aria-busy', 'true');
+  message.classList.remove('error');
+  message.textContent = 'Checking Solana devnet…';
+  payments.replaceChildren();
+  payments.hidden = true;
+
+  try {
+    const result = await lookupPayment(value);
+    message.textContent = result.answer;
+    payments.replaceChildren(...result.payments.map(showPayment));
+    payments.hidden = result.payments.length === 0;
+  } catch {
+    message.classList.add('error');
+    message.textContent = 'Could not load payments. Try again in a moment.';
+  } finally {
+    answer.removeAttribute('aria-busy');
+    ask.disabled = false;
+  }
+});
+
+for (const example of document.querySelectorAll('.examples button')) {
+  example.addEventListener('click', () => {
+    if (ask.disabled) return;
+    question.value = example.textContent;
+    form.requestSubmit();
+  });
+}
+showDemoReceipt();
+</script>
+<script type="module" src="./wallet-assets/metamask.js"></script>
+</body>
+</html>

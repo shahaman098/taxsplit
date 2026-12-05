@@ -1,0 +1,30 @@
+.workspace-nav { display:grid; gap:3px; margin-bottom:12px; }
+.workspace-nav a { display:block; padding:7px 10px; border-radius:8px; color:#363644; text-decoration:none; font-size:14px; }
+.workspace-nav a:hover { background:rgba(112,115,147,.10); }
+.workspace-nav a[aria-current="page"] { color:#4354c8; background:rgba(82,102,235,.10); font-weight:600; }
+.workspace-mark { width:24px; height:24px; flex:none; border-radius:50%; background:linear-gradient(135deg, #5266eb 0 66%, #f0b44c 66% 100%); }
+.workspace-mobile { display:none; }
+
+body.workspace-themed {
+  --ink:#1e1e2a; --muted:#70738f; --line:#ececf2; --bg:#fbfcfd; --accent:#5266eb;
+  color:var(--ink); background:#fff; font:15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.workspace-shell { min-height:100vh; display:grid; grid-template-columns:232px minmax(0, 1fr); }
+.workspace-sidebar { background:#fbfcfd; border-right:1px solid #ececf2; position:sticky; top:0; height:100vh; padding:16px 12px; display:flex; flex-direction:column; }
+.workspace-brand { display:flex; align-items:center; gap:10px; padding:4px 8px 14px; font-weight:600; }
+.workspace-context { margin-top:auto; border-top:1px solid #ececf2; padding:8px; font-size:12px; color:#70738f; }
+.workspace-main { min-width:0; }
+.workspace-shell .workspace-main > header { position:sticky; top:0; z-index:2; border-bottom:1px solid var(--line); padding:13px 32px; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); }
+.workspace-shell .workspace-main > header h1 { font-size:23px; font-weight:500; }
+.workspace-shell .workspace-main > main { max-width:1180px; margin:0 auto; padding:28px 32px 60px; }
+.workspace-shell .inbox, .workspace-shell .panel { border-radius:12px; box-shadow:0 1px 2px rgba(30,30,42,.04); }
+.workspace-shell button:not(.wallet-control) { border-radius:999px; }
+.workspace-shell .ghost { background:rgba(112,115,147,.10); color:#363644; border:0; }
+.workspace-shell .msg.active { background:rgba(82,102,235,.08); }
+@media (max-width:800px) {
+  .workspace-shell { grid-template-columns:minmax(0, 1fr); }
+  .workspace-mobile { display:flex; flex-wrap:wrap; padding:4px 12px; margin:0; border-bottom:1px solid #ececf2; }
+  .workspace-sidebar { display:none; }
+  .workspace-shell .workspace-main > header { position:static; padding:12px 16px; }
+  .workspace-shell .workspace-main > main { padding:20px 16px 40px; }
+}

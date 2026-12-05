@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TaxSplit: contractor payments that split the tax correctly</title>
+<link rel="stylesheet" href="/workspace.css">
 <style>
   :root { --ink:#1e1e2a; --ink2:#363644; --muted:#70738f; --line:#ececf2; --side:#fbfcfd; --accent:#5266eb; --accent-h:#4354c8; --soft:rgba(112,115,147,.10); --soft-h:rgba(112,115,147,.17); --ok:#117a52; --okbg:#e8f6ef; --bad:#b3261e; --badbg:#fdeeee; --warn:#8a5a00; --warnbg:#fdf5e4; }
   * { box-sizing:border-box; }
@@ -88,6 +89,11 @@
 <div class="app">
 <aside>
   <div class="brand"><span class="mark"></span>TaxSplit</div>
+  <nav class="workspace-nav" aria-label="TaxSplit workspace">
+    <a href="/" aria-current="page">Contractor payouts</a>
+    <a href="/invoices/">Supplier invoices</a>
+    <a href="/receipts/">Wallet &amp; receipts</a>
+  </nav>
   <nav>
     <a href="#balances">Balances</a>
     <a href="#history">What happened to Sam</a>
@@ -96,6 +102,11 @@
   <div class="side-foot">Solana devnet. tGBP is a test token, not real money.</div>
 </aside>
 <main>
+<nav class="workspace-nav workspace-mobile" aria-label="TaxSplit workspace">
+  <a href="/" aria-current="page">Contractor payouts</a>
+  <a href="/invoices/">Supplier invoices</a>
+  <a href="/receipts/">Wallet &amp; receipts</a>
+</nav>
 <div class="topbar"><span>Brixmoor Developments Ltd</span><div style="display:flex;align-items:center;gap:10px"><button class="auto-btn" id="autopilotBtn">▶ Run Autopilot</button><span class="chip">Devnet</span></div></div>
 <div class="wrap">
   <div><h1>December payment run</h1><p class="lead">Contractor payments with the tax rules built in: net pay to the builder, CIS tax to a separate tax wallet, and a receipt on chain — one transaction, all or nothing.</p></div>

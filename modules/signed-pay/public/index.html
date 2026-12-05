@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signed Pay: supplier invoices you can prove</title>
+<title>TaxSplit · Supplier invoices</title>
 <style>
   :root { --ink:#16181d; --muted:#5f6672; --line:#e3e6eb; --bg:#f6f7f9; --ok:#137a3f; --okbg:#e6f4ec; --bad:#b42318; --badbg:#fdecea; --accent:#5b3df5; }
   * { box-sizing: border-box; }
@@ -13,6 +13,7 @@
   header p { margin:2px 0 0; color:var(--muted); }
   .wallet { font-size:13px; color:var(--muted); text-align:right; }
   .wallet b { color:var(--ink); }
+  .wallet a { color:var(--accent); font-weight:600; }
   main { display:grid; grid-template-columns: 360px 1fr; gap:20px; padding:20px 28px; max-width:1300px; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   .inbox { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; align-self:start; }
@@ -42,6 +43,14 @@
   button { font: inherit; font-weight:600; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
   .primary { background:var(--accent); color:#fff; } .primary:disabled { background:#c9c3f2; cursor:not-allowed; }
   .ghost { background:var(--bg); color:var(--ink); border:1px solid var(--line); }
+  .ghost:disabled { opacity:.55; cursor:wait; }
+  .voice { border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; padding:12px 14px; margin:0 0 16px; }
+  .voice h3 { font-size:15px; margin:0 0 4px; }
+  .voice p { margin:8px 0 0; }
+  .voice p:empty { display:none; }
+  .voice-intro, .voice-source, .voice [role="status"] { color:var(--muted); font-size:13px; }
+  .voice-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .voice audio { margin-top:8px; max-width:100%; }
   .result { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid var(--line); }
   .result a { color:var(--accent); font-weight:600; }
   .steps { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
@@ -49,32 +58,54 @@
   .step.on { background:var(--okbg); color:var(--ok); font-weight:600; }
   .empty { padding:40px; color:var(--muted); text-align:center; }
 </style>
+<link rel="stylesheet" href="/workspace.css">
 </head>
-<body>
+<body class="workspace-themed">
+<div class="workspace-shell">
+<aside class="workspace-sidebar">
+  <div class="workspace-brand"><span class="workspace-mark"></span>TaxSplit</div>
+  <nav class="workspace-nav" aria-label="TaxSplit workspace">
+    <a href="/">Contractor payouts</a>
+    <a href="/invoices/" aria-current="page">Supplier invoices</a>
+    <a href="/receipts/">Wallet &amp; receipts</a>
+  </nav>
+  <div class="workspace-context">Solana devnet · tGBP test token</div>
+</aside>
+<div class="workspace-main">
+<nav class="workspace-nav workspace-mobile" aria-label="TaxSplit workspace">
+  <a href="/">Contractor payouts</a>
+  <a href="/invoices/" aria-current="page">Supplier invoices</a>
+  <a href="/receipts/">Wallet &amp; receipts</a>
+</nav>
 <header>
   <div>
-    <h1>Signed Pay</h1>
+    <h1>Supplier invoices</h1>
     <p>Pay a supplier only if the invoice is signed by the supplier's own key. A "new bank details" email can't fake that.</p>
   </div>
-  <div class="wallet" id="wallet">Loading wallet…</div>
+  <div class="wallet"><div id="wallet">Loading wallet…</div></div>
 </header>
 <main>
   <section class="inbox"><h2>Payables inbox · Larkhall Coffee Roasters</h2><div style="padding:10px 16px;border-bottom:1px solid var(--line)"><button class="primary" id="checkall" style="width:100%">Check every invoice</button><div id="summary" style="font-size:13px;margin-top:8px"></div></div><div id="list"></div></section>
   <section class="panel"><h2>Check before you pay</h2><div class="body" id="detail"><div class="empty">Pick an invoice on the left.</div></div></section>
 </main>
-<script>
+</div>
+</div>
+<script type="module">
+import { mountVoiceReview } from './voice-review.js';
+
 const $ = (s) => document.querySelector(s);
 const gbp = (p) => '£' + (Number(p) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 });
 const short = (k) => k && k.length > 12 ? k.slice(0, 4) + '…' + k.slice(-4) : k;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let inbox = [], current = null, verdicts = {};
+let inbox = [], current = null, verdicts = {}, openVersion = 0;
+let unmountVoice = () => {};
 
 async function loadWallet() {
-  const w = await (await fetch('/api/wallet')).json();
+  const w = await (await fetch('./api/wallet')).json();
   $('#wallet').innerHTML = `Payer wallet (devnet) <b class="mono">${short(w.payer)}</b><br>${w.tgbp ?? '–'} tGBP · ${w.sol.toFixed(3)} SOL for fees`;
 }
 async function loadInbox() {
-  inbox = await (await fetch('/api/inbox')).json();
+  inbox = await (await fetch('./api/inbox')).json();
   $('#list').innerHTML = inbox.map((m) => {
     const v = verdicts[m.id];
     const tag = m.paid?.signature ? '<span class="tag paid">Paid</span>' : v ? (v.ok ? '<span class="tag ok">Verified</span>' : '<span class="tag bad">Blocked</span>') : '';
@@ -85,6 +116,8 @@ async function loadInbox() {
   document.querySelectorAll('.msg').forEach((el) => el.onclick = () => open(el.dataset.id));
 }
 async function open(id) {
+  const version = ++openVersion;
+  unmountVoice();
   current = id; const m = inbox.find((x) => x.id === id); const inv = m.invoice;
   $('#detail').innerHTML = `
     <div class="inv">
@@ -96,8 +129,9 @@ async function open(id) {
     <div class="note">Source: ${esc(m.source)}</div>
     <div id="checks"><div class="empty">Checking signature, key and payment history…</div></div>`;
   loadInbox();
-  const v = await (await fetch('/api/verify/' + id, { method: 'POST' })).json();
-  verdicts[id] = v; loadInbox(); renderChecks(m, v);
+  const v = await (await fetch('./api/verify/' + id, { method: 'POST' })).json();
+  verdicts[id] = v; loadInbox();
+  if (version === openVersion) renderChecks(m, v);
 }
 function renderChecks(m, v) {
   const already = v.checks.find((c) => (c.id === 'not-paid' || c.id === 'not-paid-bank') && !c.ok) && v.checks.filter((c) => !c.ok).length === 1;
@@ -106,6 +140,19 @@ function renderChecks(m, v) {
   const needsSecondOnly = bad.length === 1 && bad[0].needsSecond;
   $('#checks').innerHTML = `
     <div class="verdict ${v.ok ? 'ok' : 'bad'}">${v.ok ? '✓ Safe to pay: every check passed.' : already ? '✕ Already paid. Paying again would send the money twice.' : needsSecondOnly ? '⚠ Needs a second approver before payment.' : '✕ Blocked: ' + esc(firstBad.label.toLowerCase()) + ' failed. Do not pay. Call the supplier on the number you already have.'}</div>
+    <section class="voice" id="voice-review" aria-labelledby="voice-title">
+      <h3 id="voice-title">Voice review · ElevenLabs</h3>
+      <div class="voice-intro">Hear why this payment can proceed or needs attention. Voice questions are transcribed by ElevenLabs. Payment approval stays on screen.</div>
+      <div class="voice-actions">
+        <button class="ghost" data-voice="review">Hear review</button>
+        <button class="ghost" data-voice="evidence">Hear evidence</button>
+        <button class="ghost" data-voice="question">Ask by voice</button>
+      </div>
+      <p role="status"></p>
+      <p class="voice-answer"></p>
+      <p class="voice-source"></p>
+      <audio aria-label="Spoken payment review" controls hidden></audio>
+    </section>
     ${m.bankCheck ? `<div class="note" style="background:#eef2ff;color:#28345f;margin-bottom:10px"><b>What your bank would see:</b> ${esc(m.bankCheck)}</div>` : ''}
     <ul class="checks">${v.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><span class="icon">${c.ok ? '✓' : '✕'}</span>
       <div><div class="label">${esc(c.label)}</div><div class="detail">${esc(c.detail)}${c.explorer ? ` · <a href="${c.explorer}" target="_blank">view on explorer</a>` : ''}</div></div></li>`).join('')}</ul>
@@ -115,8 +162,9 @@ function renderChecks(m, v) {
     <button class="ghost" id="recheck">Check again</button>
     <div id="result"></div>`;
   $('#recheck').onclick = () => open(m.id);
+  unmountVoice = mountVoiceReview($('#voice-review'), m.id);
   if ($('#second')) $('#second').onclick = async () => {
-    await fetch('/api/second-approval/' + m.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: 'Fiona Keane (Keane & Keith)' }) });
+    await fetch('./api/second-approval/' + m.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: 'Fiona Keane (Keane & Keith)' }) });
     open(m.id);
   };
   $('#pay').onclick = () => pay(m);
@@ -125,13 +173,13 @@ async function pay(m) {
   // The button click is the approval; the server also requires approve: true.
   $('#pay').disabled = true;
   $('#result').innerHTML = `<div class="result"><div class="steps"><span class="step on">Approved</span><span class="step on">Submitted</span><span class="step">Confirmed</span><span class="step">Finalized</span></div>Sending on devnet…</div>`;
-  const r = await fetch('/api/pay/' + m.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approve: true }) });
+  const r = await fetch('./api/pay/' + m.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approve: true }) });
   const j = await r.json();
   if (!r.ok) { $('#result').innerHTML = `<div class="result" style="background:var(--badbg)"><b>Not sent.</b> ${esc(j.error)}</div>`; return; }
   poll(j.signature);
 }
 async function poll(sig) {
-  const s = await (await fetch('/api/status/' + sig)).json();
+  const s = await (await fetch('./api/status/' + sig)).json();
   const on = (x) => ['confirmed', 'finalized'].includes(s.status) && (x !== 'Finalized' || s.status === 'finalized');
   $('#result').innerHTML = `<div class="result"><div class="steps"><span class="step on">Approved</span><span class="step on">Submitted</span>
     <span class="step ${on('Confirmed') ? 'on' : ''}">Confirmed</span><span class="step ${on('Finalized') ? 'on' : ''}">Finalized</span></div>
@@ -142,7 +190,7 @@ async function poll(sig) {
 }
 $('#checkall').onclick = async () => {
   $('#summary').textContent = 'Checking…';
-  const r = await (await fetch('/api/check-all', { method: 'POST' })).json();
+  const r = await (await fetch('./api/check-all', { method: 'POST' })).json();
   for (const x of r.results) verdicts[x.id] = { ok: x.ok };
   const safe = r.results.filter((x) => x.ok), stopped = r.results.filter((x) => !x.ok);
   const stoppedPence = stopped.reduce((a, x) => a + Number(x.totalPence), 0);

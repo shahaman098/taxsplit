@@ -86,9 +86,13 @@ unique constraints, and get legal/tax review of the tax-vault model. See `SECURI
 - **A hard stop**: unusual amounts need a second person, and a repeated invoice is refused before signing.
 - **Evidence next to the decision**: every check carries its source, and the confirmed receipt can be recomputed from chain.
 
-## Also in this repo
-`modules/signed-pay/` is a standalone app for the invoice-signature check on its own, with its own README. The demo and this
-README are about the root app.
+## One workspace
+
+- **Contractor payouts** runs the CIS checks, explains the split with ElevenLabs, and keeps payment approval on screen.
+- **Supplier invoices** brings the Signed Pay inbox into TaxSplit. It checks invoice signatures, registered wallet addresses, and payment history. Ask by voice or hear the reason a payment was stopped.
+- **Wallet & receipts** searches verified Solana devnet receipts from both flows, including the net and CIS legs of contractor payouts. MetaMask can display a connected address. The app still verifies receipts against the demo transactions.
+
+From the repository root, `npm start` serves all three views. For new local supplier test wallets, run `npm run setup --prefix modules/signed-pay`. Run the root setup separately for the contractor fixtures. The workflows use their own demo wallets and keep their approvals and payment histories separate.
 
 ## Run it
 ```bash

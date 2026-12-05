@@ -5,10 +5,16 @@ import { createHash } from 'node:crypto';
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { ROOT, readJson, writeJson, checkPayment, pay, txStatus, replay, keypair, conn, explorer, verifyReceipt } from './lib.js';
+import supplierInvoices from './modules/signed-pay/server.js';
+import { receipts } from './workspace-receipts.js';
 
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(ROOT, 'public')));
+// Both payment flows run inside the same workspace. The supplier router keeps its own wallet and approvals.
+app.get(/^\/(?:invoices|receipts)$/, (req, res) => res.redirect(308, `${req.path}/`));
+app.use('/invoices', supplierInvoices);
+app.use('/receipts', receipts);
 
 // Human decisions made in the UI. Persisted locally so a restart does not lose an approval.
 // In production this belongs in an append-only database with the actor and reason.
