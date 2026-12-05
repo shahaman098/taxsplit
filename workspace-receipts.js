@@ -43,7 +43,6 @@ export async function answerWorkspaceQuestion(question) {
   const splitPayments = Promise.all(splitCandidates.map(async ({ signature, accounts, supplier, invoiceId }) => {
     const verified = await verifyReceipt(signature, accounts);
     const { value: [status] } = await conn.getSignatureStatuses([signature], { searchTransactionHistory: true });
-    console.log('DEBUG verify', JSON.stringify({ ok: verified.ok, failed: verified.checks.filter(c => !c.ok), receipt: verified.receipt?.invoiceId, invoiceId, status }));
     if (!verified.ok || verified.receipt.invoiceId !== invoiceId) return null;
     if (!status || status.err || !['confirmed', 'finalized'].includes(status.confirmationStatus)) return null;
     const { memo, split } = verified.receipt;
@@ -51,7 +50,6 @@ export async function answerWorkspaceQuestion(question) {
       blockTime: verified.blockTime, status: status.confirmationStatus, explorer: verified.explorer };
   }));
   const [supplierResult, splitResult] = await Promise.all([supplierPayments, splitPayments]);
-  console.log('DEBUG receipts', JSON.stringify({ matches: query.matches, splitCandidates, splitResult }));
   const payments = [...supplierResult.payments, ...splitResult.filter(Boolean)]
     .sort((a, b) => (b.blockTime ?? 0) - (a.blockTime ?? 0));
   if (!payments.length) return { answer: 'No verified Solana devnet payment matches that question.', payments };
