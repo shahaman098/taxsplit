@@ -30,7 +30,7 @@ and forgetting the tax, and Sam can check it himself."
 **1:20–1:40 · Retry and refusals**
 → click **HB-0445** again: "Already paid, and Pay is locked. We look for this invoice on chain before any retry."
 → click **Check the whole run**, then the **new bank details** row: "A new-bank-details email: blocked, not signed by Sam's
-key. An unverified plasterer and an unusually large invoice wait for a person."
+key — a bank's name check would pass it; the signature doesn't. An unverified plasterer and an unusually large invoice wait for a person."
 
 **1:40–1:55 · Real, mocked, next**
 "Devnet payment, signatures and checks are real. HMRC, the second approver, December's invoices and the pound token are
