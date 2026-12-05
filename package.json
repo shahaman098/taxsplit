@@ -1,0 +1,23 @@
+{
+  "name": "taxsplit",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.js",
+    "setup": "node setup.js",
+    "start": "node server.js",
+    "live": "node live.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "express": "^4.22.3",
+    "tweetnacl": "^1.0.3"
+  }
+}

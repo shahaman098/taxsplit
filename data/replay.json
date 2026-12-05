@@ -1,0 +1,82 @@
+[
+  {
+    "invoiceId": "HB-0412",
+    "contractor": "Brixmoor",
+    "labourPence": 135000,
+    "materialsPence": 0,
+    "grossPence": 135000,
+    "receivedPence": 108000,
+    "verifiedRate": 20,
+    "bank": "clients/hughes/bank/transactions-2026-09.json, row 9"
+  },
+  {
+    "invoiceId": "HB-0416",
+    "contractor": "Brixmoor",
+    "labourPence": 145000,
+    "materialsPence": 12000,
+    "grossPence": 157000,
+    "receivedPence": 128000,
+    "verifiedRate": 20,
+    "bank": "clients/hughes/bank/transactions-2026-09.json, row 41"
+  },
+  {
+    "invoiceId": "HB-0414",
+    "contractor": "Calloway & Pike",
+    "labourPence": 185000,
+    "materialsPence": 68000,
+    "grossPence": 253000,
+    "receivedPence": 202400,
+    "verifiedRate": 20,
+    "bank": "clients/hughes/bank/transactions-2026-09.json, row 51 (£2,530.00 received includes £506.00 VAT, per clients/hughes/cis/Calloway_Pike_CIS_2026-10-05.pdf)"
+  },
+  {
+    "invoiceId": "HB-0420",
+    "contractor": "Brixmoor",
+    "labourPence": 140000,
+    "materialsPence": 0,
+    "grossPence": 140000,
+    "receivedPence": 112000,
+    "verifiedRate": 20,
+    "bank": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv, row 13"
+  },
+  {
+    "invoiceId": "HB-0425",
+    "contractor": "Brixmoor",
+    "labourPence": 150000,
+    "materialsPence": 10000,
+    "grossPence": 160000,
+    "receivedPence": 115000,
+    "verifiedRate": 20,
+    "bank": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv, row 17"
+  },
+  {
+    "invoiceId": "HB-0430",
+    "contractor": "Brixmoor",
+    "labourPence": 142000,
+    "materialsPence": 0,
+    "grossPence": 142000,
+    "receivedPence": 99400,
+    "verifiedRate": 20,
+    "bank": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv, row 23"
+  },
+  {
+    "invoiceId": "HB-0435",
+    "contractor": "Brixmoor",
+    "labourPence": 148000,
+    "materialsPence": 8000,
+    "grossPence": 156000,
+    "receivedPence": 111600,
+    "verifiedRate": 20,
+    "bank": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv, row 30"
+  },
+  {
+    "invoiceId": "HB-0440",
+    "contractor": "Brixmoor",
+    "labourPence": 138000,
+    "materialsPence": 0,
+    "grossPence": 138000,
+    "receivedPence": 96600,
+    "verifiedRate": 20,
+    "bank": "this-week/hughes/bank/Statement_2026-09-01_2026-11-30.csv, row 35"
+  }
+]

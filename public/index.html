@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaxSplit: contractor payments that split the tax correctly</title>
+<style>
+  :root { --ink:#16181d; --muted:#5f6672; --line:#e3e6eb; --bg:#f6f7f9; --ok:#137a3f; --okbg:#e6f4ec; --bad:#b42318; --badbg:#fdecea; --warn:#8a5300; --warnbg:#fff4e0; --accent:#0f6b5c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:16px 28px; background:#fff; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center; }
+  h1 { margin:0; font-size:20px; } header p { margin:2px 0 0; color:var(--muted); }
+  .wallet { font-size:13px; color:var(--muted); text-align:right; } .wallet b { color:var(--ink); }
+  .wrap { max-width:1300px; padding:20px 28px; display:grid; gap:20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0; padding:12px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .pad { padding:14px 16px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:right; padding:7px 10px; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:600; font-size:12px; }
+  td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align:left; }
+  tr.over td { background:var(--badbg); } td.src { font-size:11px; color:var(--muted); text-align:left; max-width:260px; }
+  .big { font-size:22px; font-weight:700; color:var(--bad); }
+  .grid { display:grid; grid-template-columns: 340px 1fr; gap:20px; } @media (max-width:950px) { .grid { grid-template-columns:1fr; } }
+  .item { padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer; } .item:hover { background:#fafbfc; }
+  .item.active { background:#e9f5f2; border-left:3px solid var(--accent); padding-left:13px; }
+  .item .t { font-weight:600; } .item .n { font-size:12px; color:var(--muted); }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; font-weight:600; float:right; }
+  .tag.ok { background:var(--okbg); color:var(--ok); } .tag.bad { background:var(--badbg); color:var(--bad); } .tag.ask { background:var(--warnbg); color:var(--warn); } .tag.paid { background:#e8eefc; color:#2747a8; }
+  .split { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; } .box span { display:block; font-size:12px; color:var(--muted); } .box b { font-size:18px; }
+  .box.net { border-color:#b7dfcf; background:#f1faf6; } .box.tax { border-color:#f1d7a8; background:#fffaf0; }
+  .checks { list-style:none; padding:0; margin:0 0 14px; border:1px solid var(--line); border-radius:8px; }
+  .checks li { display:grid; grid-template-columns:26px 1fr; padding:9px 12px; border-bottom:1px solid var(--line); } .checks li:last-child { border-bottom:0; }
+  .checks li.ok .i { color:var(--ok); font-weight:700; } .checks li.bad { background:var(--badbg); } .checks li.bad .i { color:var(--bad); font-weight:700; }
+  .checks li.ask { background:var(--warnbg); } .checks li.ask .i { color:var(--warn); font-weight:700; }
+  .l { font-weight:600; } .d { font-size:13px; color:var(--muted); }
+  .verdict { padding:11px 14px; border-radius:8px; font-weight:600; margin-bottom:12px; }
+  .verdict.ok { background:var(--okbg); color:var(--ok); } .verdict.bad { background:var(--badbg); color:var(--bad); } .verdict.ask { background:var(--warnbg); color:var(--warn); }
+  button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:9px 15px; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; } .primary:disabled { background:#a9cfc7; cursor:not-allowed; }
+  .ghost { background:var(--bg); border:1px solid var(--line); color:var(--ink); }
+  .note { font-size:13px; color:var(--muted); background:var(--bg); border-radius:8px; padding:8px 10px; margin-bottom:12px; }
+  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; word-break:break-all; }
+  .result { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; } .result a { color:var(--accent); font-weight:600; }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; } .step { font-size:12px; padding:2px 9px; border-radius:99px; background:var(--bg); color:var(--muted); } .step.on { background:var(--okbg); color:var(--ok); font-weight:600; }
+  .empty { padding:36px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>TaxSplit</h1><p>Every contractor payment splits itself: net pay to the builder, CIS tax to a locked vault, and a receipt on chain. One transaction, all or nothing.</p></div>
+  <div class="wallet" id="wallet">Loading…</div>
+</header>
+<div class="wrap">
+  <section class="card">
+    <h2><span>What actually happened to Sam · real files, Sep–Nov 2026</span><button class="ghost" id="replayBtn">Replay with TaxSplit</button></h2>
+    <div class="pad" id="replay"><div class="note">Sam Hughes is registered for CIS at 20%. Replay his real contractor payments: labour and materials from his invoices, money in from his bank files.</div></div>
+  </section>
+  <div class="grid">
+    <section class="card"><h2><span>Brixmoor · December payment run</span></h2>
+      <div class="pad" style="border-bottom:1px solid var(--line)"><button class="primary" id="checkAll" style="width:100%">Check the whole run</button><div id="summary" style="font-size:13px;margin-top:8px"></div></div>
+      <div id="list"></div></section>
+    <section class="card"><h2><span>Check, split and pay</span></h2><div class="pad" id="detail"><div class="empty">Pick a payment on the left.</div></div></section>
+  </div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const gbp = (p) => '£' + (Number(p) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const short = (k) => k && k.length > 12 ? k.slice(0, 4) + '…' + k.slice(-4) : k;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let run = [], current = null, verdicts = {};
+
+async function wallet() {
+  const w = await (await fetch('/api/wallet')).json();
+  $('#wallet').innerHTML = `Brixmoor's wallet (devnet) <b class="mono">${short(w.payer)}</b> · ${w.tgbp ?? '–'} tGBP · ${w.sol.toFixed(3)} SOL<br>CIS tax vault <b class="mono">${short(w.vault) || '–'}</b> · ${w.vaultBal ?? '–'} tGBP held for HMRC`;
+}
+$('#replayBtn').onclick = async () => {
+  const rows = await (await fetch('/api/replay')).json();
+  const over = rows.reduce((a, r) => a + r.overPence, 0);
+  $('#replay').innerHTML = `<table><tr><th>Invoice</th><th>Contractor</th><th>Labour</th><th>Materials</th><th>Tax taken</th><th>Rate on labour</th><th>Correct tax (20%, labour only)</th><th>Over-deducted</th><th>Bank evidence</th></tr>
+    ${rows.map((r) => `<tr class="${r.overPence ? 'over' : ''}"><td>${r.invoiceId}</td><td>${r.contractor}</td><td>${gbp(r.labourPence)}</td><td>${gbp(r.materialsPence)}</td><td>${gbp(r.actualTax)}</td><td>${r.actualRateOnLabour}%</td><td>${gbp(r.correctTax)}</td><td><b>${r.overPence ? gbp(r.overPence) : '–'}</b></td><td class="src">${esc(r.bank)}</td></tr>`).join('')}</table>
+    <div style="margin-top:12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><span class="big">${gbp(over)}</span> taken from Sam that shouldn't have been</div>
+    <div class="note" style="margin:0">From October Brixmoor took 30% instead of 20%. Calloway took tax on £680 of materials. HMRC credits it back at Self Assessment, so it isn't lost, but it's Sam's cash, held for months. TaxSplit would have paid him correctly every time.</div></div>`;
+};
+async function loadRun() {
+  run = await (await fetch('/api/run')).json();
+  $('#list').innerHTML = run.map((x) => {
+    const v = verdicts[x.id];
+    const tag = x.paid?.signature ? '<span class="tag paid">Paid</span>' : !v ? '' : v.ok ? '<span class="tag ok">Ready</span>' : v.ask ? '<span class="tag ask">Needs you</span>' : '<span class="tag bad">Blocked</span>';
+    return `<div class="item ${current === x.id ? 'active' : ''}" data-id="${x.id}">${tag}<div class="t">${esc(x.title)}</div><div class="n">${esc(x.note)}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.item').forEach((el) => el.onclick = () => open(el.dataset.id));
+}
+async function open(id) {
+  current = id; await loadRun();
+  const x = run.find((r) => r.id === id);
+  const v = await (await fetch('/api/check/' + id, { method: 'POST' })).json();
+  const bad = v.checks.filter((c) => !c.ok);
+  const asks = bad.filter((c) => c.ask || c.needsSecond);
+  verdicts[id] = { ok: v.ok, ask: bad.length && asks.length === bad.length };
+  loadRun();
+  const inv = x.invoice; const s = v.split;
+  const paidAlready = bad.length === 1 && bad[0].id === 'not-paid';
+  const fixRate = bad.find((c) => c.id === 'rate');
+  const second = bad.find((c) => c.needsSecond);
+  const verdict = v.ok ? ['ok', `✓ Ready: pay ${gbp(s.net)} to ${inv.subcontractor.split(' (')[0]} and ${gbp(s.tax)} to the CIS vault in one transaction.`]
+    : paidAlready ? ['bad', '✕ Already paid. Paying again would send the money twice.']
+    : verdicts[id].ask ? ['ask', '⚠ Needs you: ' + (asks[0].ask || 'a second approver must sign off.')]
+    : ['bad', '✕ Blocked: ' + bad[0].label.toLowerCase() + ' failed. Do not pay. Call the subcontractor on the number you already have.'];
+  $('#detail').innerHTML = `
+    <div class="note"><b>${esc(inv.invoiceId)}</b> · ${esc(inv.description)} · signed by <span class="mono">${short(inv.signer)}</span> · pay to <span class="mono">${short(inv.payTo)}</span><br>${esc(x.note)}. Source: ${esc(x.source)}${x.correction ? `<br><b>Rate corrected to ${x.correction.rate}%</b> by ${esc(x.correction.by)}, ${esc(x.correction.at)}` : ''}</div>
+    <div class="split"><div class="box"><span>Invoice (labour ${gbp(s.labour)} + materials ${gbp(s.materials)})</span><b>${gbp(s.gross)}</b></div>
+      <div class="box net"><span>Net pay → ${esc(inv.subcontractor.split(' (')[0])}</span><b>${gbp(s.net)}</b></div>
+      <div class="box tax"><span>CIS ${s.rate}% on labour → tax vault</span><b>${gbp(s.tax)}</b></div></div>
+    <div class="verdict ${verdict[0]}">${esc(verdict[1])}</div>
+    <ul class="checks">${v.checks.map((c) => `<li class="${c.ok ? 'ok' : (c.ask || c.needsSecond) ? 'ask' : 'bad'}"><span class="i">${c.ok ? '✓' : (c.ask || c.needsSecond) ? '?' : '✕'}</span><div><div class="l">${esc(c.label)}</div><div class="d">${esc(c.detail)}${c.explorer ? ` · <a href="${c.explorer}" target="_blank">explorer</a>` : ''}</div></div></li>`).join('')}</ul>
+    <div class="note">Receipt written on chain: <span class="mono">${esc(v.memo)}</span></div>
+    ${fixRate ? `<button class="ghost" id="fix">Re-verify with HMRC and correct the rate (simulated)</button> ` : ''}
+    ${second ? `<button class="ghost" id="second">Second approver: Brixmoor finance director approves</button> ` : ''}
+    <button class="primary" id="pay" ${v.ok ? '' : 'disabled'}>Approve and pay ${gbp(s.gross)}</button>
+    <div id="result"></div>`;
+  if ($('#fix')) $('#fix').onclick = async () => { await fetch('/api/fix-rate/' + id, { method: 'POST' }); open(id); };
+  if ($('#second')) $('#second').onclick = async () => { await fetch('/api/second/' + id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: 'Brixmoor finance director (simulated)' }) }); open(id); };
+  $('#pay').onclick = () => doPay(x, s);
+}
+async function doPay(x, s) {
+  if (!confirm(`One devnet transaction: ${gbp(s.net)} to ${x.invoice.subcontractor} and ${gbp(s.tax)} to the CIS vault. Approve?`)) return;
+  $('#pay').disabled = true;
+  $('#result').innerHTML = '<div class="result"><div class="steps"><span class="step on">Approved</span><span class="step on">Submitted</span><span class="step">Confirmed</span><span class="step">Finalized</span></div>Sending on devnet…</div>';
+  const r = await fetch('/api/pay/' + x.id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approve: true }) });
+  const j = await r.json();
+  if (!r.ok) { $('#result').innerHTML = `<div class="result" style="background:var(--badbg)"><b>Not sent.</b> ${esc(j.error)}</div>`; return; }
+  poll(j.signature);
+}
+async function poll(sig) {
+  const s = await (await fetch('/api/status/' + sig)).json();
+  const on = (x) => ['confirmed', 'finalized'].includes(s.status) && (x !== 'f' || s.status === 'finalized');
+  $('#result').innerHTML = `<div class="result"><div class="steps"><span class="step on">Approved</span><span class="step on">Submitted</span><span class="step ${on('c') ? 'on' : ''}">Confirmed</span><span class="step ${on('f') ? 'on' : ''}">Finalized</span></div>
+    Paid in one transaction <span class="mono">${short(sig)}</span> · <a href="${s.explorer}" target="_blank">open on Solana Explorer (devnet)</a>: both transfers and the receipt
+    ${s.status !== 'finalized' ? '<br><span class="d">Confirmed transactions can still roll back until finalized. Waiting…</span>' : ''}</div>`;
+  loadRun(); wallet();
+  if (s.status !== 'finalized') setTimeout(() => poll(sig), 3000);
+}
+$('#checkAll').onclick = async () => {
+  const r = await (await fetch('/api/check-all', { method: 'POST' })).json();
+  for (const x of r.results) verdicts[x.id] = { ok: x.ok, ask: x.ask };
+  const ready = r.results.filter((x) => x.ok).length;
+  const held = r.results.filter((x) => !x.ok).reduce((a, x) => a + x.gross, 0);
+  $('#summary').innerHTML = `<b>${r.results.length} payments checked in ${r.ms} ms.</b> ${ready} ready · ${r.results.length - ready} held (${gbp(held)}) until a person decides.`;
+  loadRun();
+};
+wallet(); loadRun();
+</script>
+</body>
+</html>

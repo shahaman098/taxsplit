@@ -1,0 +1,82 @@
+[
+  {
+    "id": "sam",
+    "title": "Sam Hughes · HB-0445",
+    "note": "Brixmoor's payroll still has Sam on 30%, as on his Oct–Nov payments",
+    "contractorRatePct": 30,
+    "source": "Staged next invoice; payroll rate as found in the replay",
+    "invoice": {
+      "subcontractor": "Sam Hughes (Hughes Build & Renovate)",
+      "utr": "9001234587",
+      "contractor": "Brixmoor Developments Ltd",
+      "payTo": "HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N",
+      "invoiceId": "HB-0445",
+      "description": "Purley Way conversion, Plot 6 second-fix carpentry",
+      "labourPence": 145000,
+      "materialsPence": 9000,
+      "issued": "2026-12-04",
+      "signer": "HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N",
+      "signature": "ZzsyS2df9EbX3aWki5N3rHW8NznWSa1LombggfxptkeLvorJgRkf9hvDcCfwfjEqeV3q4krKKt9qiXEGBrvtQyy"
+    }
+  },
+  {
+    "id": "dan",
+    "title": "Dan Okafor · OP-0107",
+    "note": "New plasterer, not yet verified with HMRC",
+    "contractorRatePct": 30,
+    "source": "Staged",
+    "invoice": {
+      "subcontractor": "Dan Okafor (Okafor Plastering)",
+      "utr": "9001877612",
+      "contractor": "Brixmoor Developments Ltd",
+      "payTo": "GYUsb6Z6pxKFi8gmYCmPS8kWo36cBKBQEojA1NHwkyPz",
+      "invoiceId": "OP-0107",
+      "description": "Plot 6 skim and plaster",
+      "labourPence": 98000,
+      "materialsPence": 14000,
+      "issued": "2026-12-03",
+      "signer": "GYUsb6Z6pxKFi8gmYCmPS8kWo36cBKBQEojA1NHwkyPz",
+      "signature": "rTPqDjQwfCkED3VWgxx7TLwP7mPTpqQkSHcEQCP36TV5ucw2S2PJcKt5qorrTwzjprNMRFCy55cXe4Rkm12AYSG"
+    }
+  },
+  {
+    "id": "scam",
+    "title": "Sam Hughes · HB-0445 (\"new bank details\")",
+    "note": "Email from sam.hughes.build@mailbox-secure.test: \"I have changed banks, use this one\"",
+    "contractorRatePct": 20,
+    "source": "Staged scam",
+    "invoice": {
+      "subcontractor": "Sam Hughes (Hughes Build & Renovate)",
+      "utr": "9001234587",
+      "contractor": "Brixmoor Developments Ltd",
+      "payTo": "C4SWm4QYPRDxHUZQ3mxmgzCdCJMhMQ63qDtgb7T6oDPe",
+      "invoiceId": "HB-0445",
+      "description": "Purley Way conversion, Plot 6 second-fix carpentry",
+      "labourPence": 145000,
+      "materialsPence": 9000,
+      "issued": "2026-12-04",
+      "signer": "C4SWm4QYPRDxHUZQ3mxmgzCdCJMhMQ63qDtgb7T6oDPe",
+      "signature": "4fazYuwYhhCMrEGseZJS9ykDr67YZ5yCoBqSzPyRWBrXsHHCHPELLPm8vRfx9Nf6mFcCkqnEJ32mRerEstqsTKMA"
+    }
+  },
+  {
+    "id": "large",
+    "title": "Sam Hughes · HB-0446",
+    "note": "Genuine, but bigger than anything Brixmoor has paid Sam",
+    "contractorRatePct": 20,
+    "source": "Staged",
+    "invoice": {
+      "subcontractor": "Sam Hughes (Hughes Build & Renovate)",
+      "utr": "9001234587",
+      "contractor": "Brixmoor Developments Ltd",
+      "payTo": "HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N",
+      "invoiceId": "HB-0446",
+      "description": "Purley Way conversion, communal stair rebuild",
+      "labourPence": 360000,
+      "materialsPence": 30000,
+      "issued": "2026-12-04",
+      "signer": "HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N",
+      "signature": "5S97fuEQwgLTHX9MP9dMt7uFnedcqUaJCzBp6PR4Yy69k6r1AwDy2x3McV7kRSYXP6Efeun4yXfNaYmaFZrdafRy"
+    }
+  }
+]
