@@ -121,6 +121,20 @@ export async function findPrior(inv) {
   } catch { return null; }
 }
 
+// The split itself: both token accounts (created if missing), net, tax and the receipt memo.
+export function splitTransaction(payer, mint, subOwner, vault, split, memo) {
+  const from = getAssociatedTokenAddressSync(mint, payer);
+  const toSub = getAssociatedTokenAddressSync(mint, subOwner);
+  const toVault = getAssociatedTokenAddressSync(mint, vault);
+  return new Transaction().add(
+    createAssociatedTokenAccountIdempotentInstruction(payer, toSub, subOwner, mint),
+    createAssociatedTokenAccountIdempotentInstruction(payer, toVault, vault, mint),
+    createTransferCheckedInstruction(from, mint, toSub, payer, BigInt(split.net), DECIMALS),
+    createTransferCheckedInstruction(from, mint, toVault, payer, BigInt(split.tax), DECIMALS),
+    new TransactionInstruction({ keys: [], programId: MEMO_PROGRAM, data: Buffer.from(memo) }),
+  );
+}
+
 // One transaction, three instructions: net to the subcontractor, tax to the CIS vault, receipt memo.
 // Solana executes all of them or none of them.
 export async function pay(item, opts = {}) {
@@ -135,16 +149,7 @@ export async function pay(item, opts = {}) {
   const mint = new PublicKey(cfg.mint);
   const sub = readJson('data/subcontractors.json', {})[item.invoice.subcontractor];
   const vault = new PublicKey(cfg.vault);
-  const from = getAssociatedTokenAddressSync(mint, payer.publicKey);
-  const toSub = getAssociatedTokenAddressSync(mint, new PublicKey(sub.payTo));
-  const toVault = getAssociatedTokenAddressSync(mint, vault);
-  const tx = new Transaction().add(
-    createAssociatedTokenAccountIdempotentInstruction(payer.publicKey, toSub, new PublicKey(sub.payTo), mint),
-    createAssociatedTokenAccountIdempotentInstruction(payer.publicKey, toVault, vault, mint),
-    createTransferCheckedInstruction(from, mint, toSub, payer.publicKey, BigInt(v.split.net), DECIMALS),
-    createTransferCheckedInstruction(from, mint, toVault, payer.publicKey, BigInt(v.split.tax), DECIMALS),
-    new TransactionInstruction({ keys: [], programId: MEMO_PROGRAM, data: Buffer.from(v.memo) }),
-  );
+  const tx = splitTransaction(payer.publicKey, mint, new PublicKey(sub.payTo), vault, v.split, v.memo);
   intents[id] = { status: 'sending', at: new Date().toISOString() };
   writeJson('data/intents.json', intents);
   try {
@@ -155,7 +160,7 @@ export async function pay(item, opts = {}) {
   } catch (e) {
     // Unknown is not failed: look for the memo on chain before allowing a retry.
     const prior = await findPrior(item.invoice);
-    intents[id] = prior?.signature ? { status: 'confirmed', signature: prior.signature, split: v.split, at: new Date().toISOString() }
+    intents[id] = prior?.signature ? { status: 'confirmed', signature: prior.signature, payTo: item.invoice.payTo, split: v.split, at: new Date().toISOString() }
       : { status: 'failed', error: e.message, at: new Date().toISOString() };
     writeJson('data/intents.json', intents);
     if (prior?.signature) return { signature: prior.signature, explorer: explorer(prior.signature), split: v.split, memo: v.memo };

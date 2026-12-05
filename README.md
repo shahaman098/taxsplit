@@ -2,17 +2,20 @@
 
 **Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
 
-Every contractor payment **carries its tax rule**: net pay to the subcontractor, CIS tax to a locked vault, and a receipt on
-chain, in one all-or-nothing Solana transaction. The rule lives in the payment, not in a payroll setting someone forgets.
-Before any money moves, it checks the rate HMRC verified, takes tax from labour only, and refuses invoices that weren't signed
-by the subcontractor.
+Every contractor payment is split in one all-or-nothing Solana transaction: **net pay to the subcontractor, CIS tax to a
+separate tax wallet, and a receipt on chain.** Before any money can move, TaxSplit checks the rate HMRC verified (not the one
+typed into payroll), takes tax from labour only, and refuses invoices that weren't signed by the subcontractor.
+
+**The merge:** this is Signed Pay plus the tax rule. The supplier signs the invoice and the pay-to address; TaxSplit then
+enforces the CIS rate and splits net + tax + receipt in one transaction. The signature stops the redirect; the rule stops the
+over-deduction.
 
 ## The problem, from the organisers' own data
 UK construction runs on the Construction Industry Scheme (CIS): the contractor deducts tax from a subcontractor's **labour**
 (20% if registered, 30% if not, never on materials) and pays it to HMRC. The rate is set by hand in payroll, and the
 subcontractor only sees what was taken weeks later, on a paper statement.
 
-Sam Hughes, a builder in the Keane & Keith pack, is registered at **20%**. Replaying his real payments:
+Sam Hughes, a builder in the organisers' Keane & Keith pack (synthetic data), is registered at **20%**. Replaying his payments:
 
 | Invoice | Contractor | Labour | Tax taken | Rate | Correct | Over |
 |---|---|---|---|---|---|---|
@@ -76,7 +79,8 @@ npm start       # http://localhost:4322
 Keys stay in `keys/` (git-ignored). Devnet only.
 
 ## First customer and first test
-A small main contractor paying 5–20 subcontractors a month, through its bookkeeper. First test before real money: will its
+A small main contractor paying 5–20 subcontractors a month, through its bookkeeper. To start they need each subcontractor's
+HMRC verification and signing key, and a pound stablecoin to pay with. First test before real money: will its
 accountant accept the on-chain receipt as the CIS payment record, and will subcontractors take payment to a wallet?
 
 ## Engineering decisions
@@ -86,7 +90,8 @@ accountant accept the on-chain receipt as the CIS payment record, and will subco
 - **Integer pence only.** No floating point in amounts.
 
 ## Credits and reuse
-Data: Keane & Keith data pack by Alfrd, CC BY 4.0. Libraries: `@solana/web3.js`, `@solana/spl-token`, `tweetnacl`, `bs58`, `express`.
+**Built today:** the checks, invoice signing, three-way split transaction, duplicate search, interface and tests.
+**Reused:** Keane & Keith synthetic data, Alfrd (CC BY 4.0). Libraries: `@solana/web3.js`, `@solana/spl-token`, `tweetnacl`, `bs58`, `express`.
 The Alfrd Solana Kit was read for its payment-safety rules; its SDP code is not used.
 
 ## Team contributions
