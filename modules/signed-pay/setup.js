@@ -11,7 +11,7 @@ fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
 fs.mkdirSync(path.join(ROOT, 'keys'), { recursive: true });
 for (const n of ['payer', 'brewline', 'pressmark', 'scammer']) {
   const f = path.join(ROOT, 'keys', `${n}.json`);
-  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(Array.from(Keypair.generate().secretKey)));
+  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(Array.from(Keypair.generate().secretKey)), { mode: 0o600 });
 }
 const payer = keypair('payer');
 const brewline = keypair('brewline');

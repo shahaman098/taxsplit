@@ -7,7 +7,7 @@ import { conn, keypair, readJson, writeJson, signInvoice, ROOT, DECIMALS } from 
 
 for (const n of ['payer', 'sam', 'dan', 'vault', 'scammer']) {
   const f = path.join(ROOT, 'keys', `${n}.json`);
-  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(Array.from(Keypair.generate().secretKey)));
+  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(Array.from(Keypair.generate().secretKey)), { mode: 0o600 });
 }
 const [payer, sam, dan, vault, scammer] = ['payer', 'sam', 'dan', 'vault', 'scammer'].map(keypair);
 
