@@ -88,8 +88,8 @@ unique constraints, and get legal/tax review of the tax-vault model. See `SECURI
 
 ## One workspace
 
-- **Contractor payouts** runs the CIS checks, explains the split with ElevenLabs, and keeps payment approval on screen.
-- **Supplier invoices** brings the Signed Pay inbox into TaxSplit. It checks invoice signatures, registered wallet addresses, and payment history. Ask by voice or hear the reason a payment was stopped.
+- **Contractor payouts** runs the CIS checks, reads the split with the browser's device voice, and keeps payment approval on screen. ElevenLabs audio is optional and needs a key with Text to Speech permission.
+- **Supplier invoices** brings the Signed Pay inbox into TaxSplit. It checks invoice signatures, registered wallet addresses, and payment history. The review text and evidence work without a model; voice input needs an ElevenLabs key with speech-to-text permission.
 - **Wallet & receipts** searches verified Solana devnet receipts from both flows, including the net and CIS legs of contractor payouts. MetaMask can display a connected address. The app still verifies receipts against the demo transactions.
 
 From the repository root, `npm start` serves all three views. For new local supplier test wallets, run `npm run setup --prefix modules/signed-pay`. Run the root setup separately for the contractor fixtures. The workflows use their own demo wallets and keep their approvals and payment histories separate.
