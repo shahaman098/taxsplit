@@ -77,10 +77,10 @@ async function wallet() {
 $('#replayBtn').onclick = async () => {
   const rows = await (await fetch('/api/replay')).json();
   const over = rows.reduce((a, r) => a + r.overPence, 0);
-  $('#replay').innerHTML = `<table><tr><th>Invoice</th><th>Contractor</th><th>Labour</th><th>Materials</th><th>Tax taken</th><th>Rate on labour</th><th>Correct tax (20%, labour only)</th><th>Over-deducted</th><th>Bank evidence</th></tr>
-    ${rows.map((r) => `<tr class="${r.overPence ? 'over' : ''}"><td>${r.invoiceId}</td><td>${r.contractor}</td><td>${gbp(r.labourPence)}</td><td>${gbp(r.materialsPence)}</td><td>${gbp(r.actualTax)}</td><td>${r.actualRateOnLabour}%</td><td>${gbp(r.correctTax)}</td><td><b>${r.overPence ? gbp(r.overPence) : '–'}</b></td><td class="src">${esc(r.bank)}</td></tr>`).join('')}</table>
-    <div style="margin-top:12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><span class="big">${gbp(over)}</span> taken from Sam that shouldn't have been</div>
-    <div class="note" style="margin:0">From October Brixmoor took 30% instead of 20%. Calloway took tax on £680 of materials. HMRC credits it back at Self Assessment, so it isn't lost, but it's Sam's cash, held for months. TaxSplit would have paid him correctly every time.</div></div>`;
+  $('#replay').innerHTML = `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div><span class="big">${gbp(over)}</span> taken from Sam that shouldn't have been</div>
+    <div class="note" style="margin:0">From October Brixmoor took 30% instead of 20%. Calloway took tax on £680 of materials. HMRC credits it back at Self Assessment, so it isn't lost, but it's Sam's cash, held for months. TaxSplit would have paid him correctly every time.</div></div>
+    <table><tr><th>Invoice</th><th>Contractor</th><th>Labour</th><th>Materials</th><th>Tax taken</th><th>Rate on labour</th><th>Correct tax (20%, labour only)</th><th>Over-deducted</th><th>Bank evidence</th></tr>
+    ${rows.map((r) => `<tr class="${r.overPence ? 'over' : ''}"><td>${r.invoiceId}</td><td>${r.contractor}</td><td>${gbp(r.labourPence)}</td><td>${gbp(r.materialsPence)}</td><td>${gbp(r.actualTax)}</td><td>${r.actualRateOnLabour}%</td><td>${gbp(r.correctTax)}</td><td><b>${r.overPence ? gbp(r.overPence) : '–'}</b></td><td class="src">${esc(r.bank)}</td></tr>`).join('')}</table>`;
 };
 async function loadRun() {
   run = await (await fetch('/api/run')).json();
