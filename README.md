@@ -1,6 +1,6 @@
 # TaxSplit
 
-**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Side challenge:** Money Talks (ElevenLabs) · **Demo video:** _link_
+**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
 
 Every contractor payment is split in one all-or-nothing Solana transaction: **net pay to the subcontractor, CIS tax to a
 separate tax wallet, and a receipt on chain.** Before any money can move, TaxSplit checks the rate HMRC verified (not the one
@@ -81,15 +81,10 @@ This is a devnet prototype. Before a live pound moves: integrate HMRC CIS verifi
 KMS or multisig signer, add authenticated approval and an append-only audit log, move payment intents to a database with
 unique constraints, and get legal/tax review of the tax-vault model. See `SECURITY.md`.
 
-## What we borrowed from past winners
-| Winner | Idea we used |
-|---|---|
-| CargoBill (Solana Breakout 2025, 1st) | A real B2B payment workflow with stablecoin-style settlement, not a toy |
-| ChainMix (Odyssey 2019, fake-invoice fraud) | Check payment details against independent data: the subcontractor's signed key and address |
-| Mastercard Agentic Finance Challenge 2026 | A hard rule the system can't break: unusual amounts need a second person |
-| Paynetics hackathon (risk-triggered review won) | Only risky payments reach a person, each with the reason |
-| DTCC AI Hackathon 2025 (measurable time saved) | One click checks the whole run, and the replay shows the money effect on real data |
-| Airwallex agentic banking hackathon | Rules and maths are deterministic code; nothing financial is decided by a model |
+## Design choices
+- **Deterministic money**: the split is integer pence and the rule is code; nothing financial is decided by a model.
+- **A hard stop**: unusual amounts need a second person, and a repeated invoice is refused before signing.
+- **Evidence next to the decision**: every check carries its source, and the confirmed receipt can be recomputed from chain.
 
 ## Also in this repo
 `modules/signed-pay/` is a standalone app for the invoice-signature check on its own, with its own README. The demo and this
