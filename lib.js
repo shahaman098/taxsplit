@@ -191,7 +191,6 @@ export async function verifyReceipt(signature, expectedAccounts) {
     return { mint: p.mint, owner: p.owner, delta };
   }).filter((x) => x.delta !== 0n);
   const mintDeltas = deltas.filter((d) => !cfg?.mint || d.mint === cfg.mint);
-  if (expectedAccounts) console.log('DEBUG receipt', String(cfg.mint), String(sub?.payTo), deltas.map((d) => `${d.mint}:${d.owner}:${d.delta}`).join('|'), mintDeltas.length);
   const netLeg = mintDeltas.find((d) => d.owner === sub?.payTo && d.delta === BigInt(expected.net));
   const taxLeg = mintDeltas.find((d) => d.owner === cfg?.vault && d.delta === BigInt(expected.tax));
   if (expectedAccounts?.payer) {

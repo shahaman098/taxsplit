@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, readJson, verifyInvoice, payInvoice, txStatus, keypair, conn, explorer, invoiceHash } from './lib.js';
+import { ROOT, readJson, verifyInvoice, payInvoice, txStatus, keypair, conn, explorer, invoiceHash, paymentRef } from './lib.js';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PublicKey } from '@solana/web3.js';
 import { answerWalletQuestion } from './wallet.js';
@@ -66,7 +66,12 @@ payables.post('/api/voice-review/:id', express.raw({ type: 'audio/*', limit: '1m
 
 payables.get('/api/inbox', (_req, res) => {
   const intents = readJson('data/intents.json', {});
-  res.json(readJson('data/inbox.json', []).map((m) => ({ ...m, hash: invoiceHash(m.invoice), paid: intents[m.invoice.invoiceId] || null })));
+  res.json(readJson('data/inbox.json', []).map((m) => {
+    const intent = intents[m.invoice.invoiceId];
+    // A tampered copy of a paid invoice has the same ID but a different hash. It must not show as paid.
+    const sameInvoice = !intent?.ref || intent.ref === paymentRef(m.invoice);
+    return { ...m, hash: invoiceHash(m.invoice), paid: sameInvoice ? intent || null : null };
+  }));
 });
 
 payables.get('/api/wallet', async (_req, res) => {
