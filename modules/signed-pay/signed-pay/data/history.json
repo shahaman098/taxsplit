@@ -1,0 +1,110 @@
+{
+  "Pressmark Packaging Ltd": [
+    {
+      "date": "2026-06-11",
+      "amount": -1092,
+      "description": "PRESSMARK PACKAGING LT PM-2026-0514",
+      "file": "worked-examples/larkhall/bank/2026-06.csv",
+      "row": 13,
+      "id": "lar-bank-202606-0013"
+    },
+    {
+      "date": "2026-07-02",
+      "amount": -1092,
+      "description": "PRESSMARK PACKAGING LT PM-2026-0610",
+      "file": "worked-examples/larkhall/bank/2026-07.csv",
+      "row": 7,
+      "id": "lar-bank-202607-0007"
+    },
+    {
+      "date": "2026-08-10",
+      "amount": -1092,
+      "description": "PRESSMARK PACKAGING LT PM-2026-0710",
+      "file": "worked-examples/larkhall/bank/2026-08.csv",
+      "row": 22,
+      "id": "lar-bank-202608-0022"
+    },
+    {
+      "date": "2026-09-09",
+      "amount": -1092,
+      "description": "PRESSMARK PACKAGING LT PM-2026-0810",
+      "file": "clients/larkhall/bank/2026-09.csv",
+      "row": 25,
+      "id": "lar-bank-202609-0025"
+    },
+    {
+      "date": "2026-10-12",
+      "amount": -1092,
+      "description": "PRESSMARK PACKAGING LT PM-2026-0912",
+      "file": "clients/larkhall/bank/2026-10.csv",
+      "row": 22,
+      "id": "lar-bank-202610-0022"
+    },
+    {
+      "date": "2026-11-13",
+      "amount": -1284,
+      "description": "PRESSMARK PACKAGING LT PM-2026-1018",
+      "file": "clients/larkhall/bank/2026-11.csv",
+      "row": 29,
+      "id": "lar-bank-202611-0029"
+    },
+    {
+      "date": "2026-11-18",
+      "amount": -849.6,
+      "description": "PRESSMARK PACKAGING LT PM-2026-1104",
+      "file": "clients/larkhall/bank/2026-11.csv",
+      "row": 45,
+      "id": "lar-bank-202611-0045"
+    }
+  ],
+  "Brewline Equipment Ltd": [
+    {
+      "date": "2026-06-30",
+      "amount": -228,
+      "description": "BREWLINE EQUIPMENT LTD BE-3961",
+      "file": "worked-examples/larkhall/bank/2026-06.csv",
+      "row": 44,
+      "id": "lar-bank-202606-0044"
+    },
+    {
+      "date": "2026-07-30",
+      "amount": -228,
+      "description": "BREWLINE EQUIPMENT LTD BE-3971",
+      "file": "worked-examples/larkhall/bank/2026-07.csv",
+      "row": 63,
+      "id": "lar-bank-202607-0063"
+    },
+    {
+      "date": "2026-09-01",
+      "amount": -228,
+      "description": "BREWLINE EQUIPMENT LTD BE-3981",
+      "file": "clients/larkhall/bank/2026-09.csv",
+      "row": 5,
+      "id": "lar-bank-202609-0005"
+    },
+    {
+      "date": "2026-09-15",
+      "amount": -4800,
+      "description": "BREWLINE EQUIPMENT LTD BE-4102",
+      "file": "clients/larkhall/bank/2026-09.csv",
+      "row": 40,
+      "id": "lar-bank-202609-0040"
+    },
+    {
+      "date": "2026-10-26",
+      "amount": -288,
+      "description": "BREWLINE EQUIPMENT LTD BE-4198",
+      "file": "clients/larkhall/bank/2026-10.csv",
+      "row": 52,
+      "id": "lar-bank-202610-0052"
+    },
+    {
+      "date": "2026-11-27",
+      "amount": -318,
+      "description": "BREWLINE EQUIPMENT LTD BE-4289",
+      "file": "clients/larkhall/bank/2026-11.csv",
+      "row": 62,
+      "id": "lar-bank-202611-0062"
+    }
+  ]
+}

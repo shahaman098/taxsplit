@@ -1,5 +1,12 @@
 # TaxSplit
 
+## One product, two modules
+This repository is one product: **payments with rules built in**.
+- **TaxSplit (root):** the CIS rule, the HMRC rate check, and the atomic split of net pay + tax + receipt.
+- **`modules/signed-pay/`:** the invoice signature layer. The supplier signs the invoice and pay-to address; a redirect or a tampered amount breaks the signature. It is the same check the TaxSplit payment run uses, packaged as its own surface.
+
+The demo runs the root app. The module is the proof that the authority behind the invoice is cryptographic, not an email.
+
 **Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
 
 Every contractor payment is split in one all-or-nothing Solana transaction: **net pay to the subcontractor, CIS tax to a

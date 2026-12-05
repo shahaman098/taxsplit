@@ -1,0 +1,137 @@
+[
+  {
+    "id": "genuine",
+    "from": "service@brewlineequipment.test",
+    "subject": "Invoice BE-4371 - December service visit",
+    "received": "2026-12-01 09:30",
+    "source": "Staged: matches the £228 monthly service in the bank history",
+    "invoice": {
+      "supplier": "Brewline Equipment Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "invoiceId": "BE-4371",
+      "description": "Monthly roaster and grinder service (December)",
+      "netPence": 19000,
+      "vatPence": 3800,
+      "totalPence": 22800,
+      "issued": "2026-12-01",
+      "due": "2026-12-15",
+      "signer": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "signature": "3sBLWaeZEtPyHUhrYw1XjUxA78G4nhR51vKsK1U92u4bcKdjUTWufZpWfFnuaQY4Um4sNx6VgY5YoSPoLsPXutS"
+    }
+  },
+  {
+    "id": "redirected",
+    "from": "accounts@brewline-equipment.test",
+    "subject": "URGENT: Updated bank details - Invoice BE-4289",
+    "received": "2026-12-02 09:12",
+    "body": "Please note our bank details have changed. Kindly settle BE-4289 to our new account today to avoid a late fee.",
+    "source": "Staged scam about the real invoice BE-4289",
+    "invoice": {
+      "supplier": "Brewline Equipment Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "C4SWm4QYPRDxHUZQ3mxmgzCdCJMhMQ63qDtgb7T6oDPe",
+      "invoiceId": "BE-4289",
+      "description": "Roastery grinder burr alignment and cafe espresso machine call-out",
+      "netPence": 26500,
+      "vatPence": 5300,
+      "totalPence": 31800,
+      "issued": "2026-11-16",
+      "due": "2026-11-30",
+      "signer": "C4SWm4QYPRDxHUZQ3mxmgzCdCJMhMQ63qDtgb7T6oDPe",
+      "signature": "5Asg1uH2rjwqHsvv6jzrVAGQptnKPnAryj7Ma7o6pj1M2XRnA3RaJ1T4LQs4NXmin1ARrqSPhH9rUs1dWDZtaByT"
+    },
+    "bankCheck": "Confirmation of Payee would return a match, because the account is held in Brewline's name. It checks the name on the account, not the invoice, the signature, or who asked for the money."
+  },
+  {
+    "id": "tampered",
+    "from": "service@brewlineequipment.test",
+    "subject": "Fwd: Invoice BE-4371 (corrected)",
+    "received": "2026-12-02 16:40",
+    "body": "Corrected copy attached.",
+    "source": "Staged: Brewline's real signature, payment address edited in transit",
+    "invoice": {
+      "supplier": "Brewline Equipment Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "C4SWm4QYPRDxHUZQ3mxmgzCdCJMhMQ63qDtgb7T6oDPe",
+      "invoiceId": "BE-4371",
+      "description": "Monthly roaster and grinder service (December)",
+      "netPence": 19000,
+      "vatPence": 3800,
+      "totalPence": 22800,
+      "issued": "2026-12-01",
+      "due": "2026-12-15",
+      "signer": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "signature": "3sBLWaeZEtPyHUhrYw1XjUxA78G4nhR51vKsK1U92u4bcKdjUTWufZpWfFnuaQY4Um4sNx6VgY5YoSPoLsPXutS"
+    }
+  },
+  {
+    "id": "paid-already",
+    "from": "service@brewlineequipment.test",
+    "subject": "Reminder: Invoice BE-4289",
+    "received": "2026-12-03 10:05",
+    "source": "Keane & Keith pack: firm/inbox/20261116-1405-184-supplier-copy.eml (resent as a reminder)",
+    "invoice": {
+      "supplier": "Brewline Equipment Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "invoiceId": "BE-4289",
+      "description": "Roastery grinder burr alignment and cafe espresso machine call-out",
+      "netPence": 26500,
+      "vatPence": 5300,
+      "totalPence": 31800,
+      "issued": "2026-11-16",
+      "due": "2026-11-30",
+      "signer": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "signature": "5yPnwf8ZLYp6Fnqkx2NweXQv5Ewvjio226tkY3bQ8VVnnc8twaqbFYHzQmr7eKfPMkV9nAQESv574Ea3wy7mpheh"
+    }
+  },
+  {
+    "id": "large",
+    "from": "service@brewlineequipment.test",
+    "subject": "Invoice BE-4402 - roaster drum replacement",
+    "received": "2026-12-03 14:20",
+    "source": "Staged: genuine supplier, unusually large amount",
+    "invoice": {
+      "supplier": "Brewline Equipment Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "invoiceId": "BE-4402",
+      "description": "Replacement roaster drum and burner assembly, fitted",
+      "netPence": 540000,
+      "vatPence": 108000,
+      "totalPence": 648000,
+      "issued": "2026-12-03",
+      "due": "2026-12-31",
+      "signer": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+      "signature": "5ZZfZLymh6gKNTExngBy8D3HTAcvLQZVYLGSr1T2MqJpmY8aQ1XiKNoKSNaRFYctZbDMYnup7z3YuCT58V7AcUzE"
+    }
+  },
+  {
+    "id": "pressmark",
+    "from": "billing@pressmark.test",
+    "subject": "Invoice PM-2026-1201 valve bags",
+    "received": "2026-12-01 11:02",
+    "source": "Staged: matches the £1,092 Pressmark payments in the bank history",
+    "invoice": {
+      "supplier": "Pressmark Packaging Ltd",
+      "customer": "Larkhall Coffee Roasters Ltd",
+      "currency": "tGBP",
+      "payTo": "2F9aANu9sSribnj48XvJyr1kvTbeEnt8cLE7UUiKafFg",
+      "invoiceId": "PM-2026-1201",
+      "description": "1kg one-way valve bags, kraft, 5,000 units",
+      "netPence": 91000,
+      "vatPence": 18200,
+      "totalPence": 109200,
+      "issued": "2026-12-01",
+      "due": "2026-12-31",
+      "signer": "2F9aANu9sSribnj48XvJyr1kvTbeEnt8cLE7UUiKafFg",
+      "signature": "3Vhi6Bi2ywvCeZCWoMaeAGN12piCdv1p54ckng6WdXPXE4rZdd9T7kZknoDnaVJJAwKWEWRCZ29KC1NrXegxKP5m"
+    }
+  }
+]

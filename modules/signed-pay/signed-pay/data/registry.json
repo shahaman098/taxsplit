@@ -1,0 +1,18 @@
+{
+  "Brewline Equipment Ltd": {
+    "key": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+    "payTo": "6JRjKqkaMfhKmFkZy83vWwPV3pykrNG5nenoqmc6qy4S",
+    "registered": "2026-03-02",
+    "howVerified": "key confirmed by phone, 020 7946 0455",
+    "emailDomain": "brewlineequipment.test",
+    "emailSource": "clients/larkhall/email/2026-11-16_1405_brewline_be4289.eml"
+  },
+  "Pressmark Packaging Ltd": {
+    "key": "2F9aANu9sSribnj48XvJyr1kvTbeEnt8cLE7UUiKafFg",
+    "payTo": "2F9aANu9sSribnj48XvJyr1kvTbeEnt8cLE7UUiKafFg",
+    "registered": "2026-01-14",
+    "howVerified": "key confirmed by phone, 020 7946 0318",
+    "emailDomain": "pressmark.test",
+    "emailSource": "staged (no Pressmark email in the pack)"
+  }
+}
