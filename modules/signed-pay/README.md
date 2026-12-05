@@ -133,9 +133,4 @@ invoices from the tool it already uses (Xero, QuickBooks, a PDF generator) witho
 - Fraud figures: UK Finance Annual Fraud Report 2026.
 
 ## Team contributions
-- _Name_: _what they built, checked or designed_
-- _Name_: …
-- _Name_: …
-
-## Devin
-_What we asked Devin to do and how we checked it, or "We did not use Devin."_
+See the [root README](../../README.md#team-contributions).

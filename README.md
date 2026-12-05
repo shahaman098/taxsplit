@@ -1,6 +1,6 @@
 # TaxSplit
 
-**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
+**Track:** Solana × Superteam UK, "Money That Moves"
 
 Every contractor payment is split in one all-or-nothing Solana transaction: **net pay to the subcontractor, CIS tax to a
 separate tax wallet, and a receipt on chain.** Before any money can move, TaxSplit checks the rate HMRC verified (not the one
@@ -73,7 +73,7 @@ proof button; it contains a public signature, not a key. This is evidence a book
 | December invoices HB-0445, HB-0446, Dan Okafor, the "new bank details" email | **Staged** |
 | HMRC re-verification and the second approver | **Simulated** in the UI, and labelled |
 | tGBP | **Test token** minted by this demo on devnet. Not real money |
-| ElevenLabs voice | **Built, not used**: the supplied key returned `401` (missing Text to Speech permission). Device voice is the working fallback; do not claim the side challenge |
+| ElevenLabs voice | **Real** (`eleven_multilingual_v2`): reads the proposed split before approval. Needs your own key with Text to Speech permission; the transcript and device voice are the fallback |
 | CIS vault | A devnet wallet standing in for the contractor's CIS holding account, paid to HMRC by the 22nd |
 
 ## Before real money
@@ -116,17 +116,9 @@ accountant accept the on-chain receipt as the CIS payment record, and will subco
 - **Integer pence only.** No floating point in amounts.
 
 ## Credits and reuse
-**Built today:** the checks, invoice signing, three-way split transaction, duplicate search, interface and tests.
+**Built today:** the checks, invoice signing, the one-transaction split (two transfers and a memo receipt), duplicate search, interface and tests.
 **Reused:** Keane & Keith synthetic data, Alfrd (CC BY 4.0). Libraries: `@solana/web3.js`, `@solana/spl-token`, `tweetnacl`, `bs58`, `express`.
 The Alfrd Solana Kit was read for its payment-safety rules; its SDP code is not used.
 
 ## Team contributions
-> **Required before submission.** Add one line per teammate with the screen, test or decision they owned.
-> This block is intentionally not fabricated; the event requires at least three people.
-
-- _Name_: _what they built, checked or designed_
-- _Name_: …
-- _Name_: …
-
-## Devin
-_What we asked Devin to do and how we checked it, or "We did not use Devin."_
+To be added.
