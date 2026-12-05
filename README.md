@@ -13,7 +13,7 @@ Every contractor payment is split in one all-or-nothing Solana transaction: **ne
 separate tax wallet, and a receipt on chain.** Before any money can move, TaxSplit checks the rate HMRC verified (not the one
 typed into payroll), takes tax from labour only, and refuses invoices that weren't signed by the subcontractor.
 
-**The merge:** this is Signed Pay plus the tax rule. The supplier signs the invoice and the pay-to address; TaxSplit then
+**Two protections in one payment:** the subcontractor signs the invoice and the pay-to address, and TaxSplit then
 enforces the CIS rate and splits net + tax + receipt in one transaction. The signature stops the redirect; the rule stops the
 over-deduction.
 
