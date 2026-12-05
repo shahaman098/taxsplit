@@ -1,50 +1,50 @@
 # 2-minute demo script (a teammate narrates, no AI voice)
 
-## Order of work: do not run `npm run live` before recording
-It pays HB-0445, the invoice you pay on camera, and a paid invoice cannot be un-paid.
+## Before you press record
+- Open the app (http://localhost:4322) and reload. It holds 50,000 test pounds and nothing is paid.
+- Don't click **Re-verify** or **Approve** before recording. If someone has, stop the app, delete `data/decisions.json`, and restart so Sam is back at 30%.
+- Don't run `npm run setup` or `npm run live` until the recording is done.
 
-1. When devnet SOL arrives: `npm run setup` (creates the tGBP token and mints it).
-2. Rehearse: click through everything. On **Approve and pay**, press **Cancel** in the confirm box.
-3. **Restart the server** (`npm start`) so the rate fix and approval reset. Reload the page. Don't restart again while recording.
-4. Record. The one real payment happens on camera.
-5. After recording: `npm run live`. It finds that payment, proves the duplicate is blocked and puts the link in the README.
+## Script (stop by 1:55; judges stop watching at 2:00)
 
-## Script (stop at 1:55; judges stop watching at 2:00)
-
-**0:00–0:15 · Who and when** (replay panel on screen)
+**0:00–0:15 · Who and when** (top of the page)
 "Brixmoor is a building contractor. Each time it pays Sam, a subcontractor, it must take tax off his labour: 20% for him.
 That rate is typed into payroll by hand."
 
-**0:15–0:35 · What went wrong** → click **Replay with TaxSplit**
-"In the organisers' data, from October Brixmoor took 30%, and another contractor taxed his materials. £714 of Sam's cash held
-back. Every row traces to an invoice and a bank file."
+**0:15–0:40 · What went wrong, and today's run** → click **▶ Run Autopilot** (about 10 seconds; it checks, it never pays)
+"In the organisers' data, Brixmoor took 30% from October and another contractor taxed his materials: £714 of Sam's cash held
+back. Now December's run. A 'new bank details' email is blocked: not signed by Sam's key. An unverified plasterer, an
+unusually large invoice and Sam's wrong rate each wait for a person."
 
-**0:35–0:55 · Stop before money moves** → click **Sam Hughes · HB-0445**
-"December's invoice, still set to 30%. TaxSplit stops: that's £145 too much." → **Re-verify and correct**.
-"The HMRC lookup is simulated."
+**0:40–1:00 · The fix** (it stops on Sam) → scroll down → **Re-verify with HMRC**
+"Payroll still says 30%: £145 too much. We re-verify, simulated here, and it's ready."
 
-**0:55–1:20 · One payment on devnet** → **Approve and pay** → OK → open the **explorer link**
-"£1,250 to Sam, £290 to the tax wallet, and the receipt, in one transaction. All of it happens or none of it. No paying Sam
-and forgetting the tax, and Sam can check it himself."
+**1:00–1:25 · One payment on devnet** → **Approve and pay** → OK → wait for **Confirmed** → open the explorer link
+"£1,250 to Sam, £290 to the tax wallet and the receipt, in one Solana transaction. All of it happens or none of it. Here it
+is on the explorer: two transfers and a memo, with the token-account setup in the same transaction."
 
-**1:20–1:40 · Retry and refusals**
-→ click **HB-0445** again: "Already paid, and Pay is locked. We look for this invoice on chain before any retry."
-→ click **Check the whole run**, then the **new bank details** row: "A new-bank-details email: blocked, not signed by Sam's
-key. An unverified plasterer and an unusually large invoice wait for a person."
+**1:25–1:38 · Verify the receipt** → back to the app → **Verify this receipt from devnet**
+"Anyone can check it. We read the confirmed transaction, recompute 20% of labour, and compare the hash and both
+transfers. Fifteen checks, all from chain — not from the app that sent it."
 
-**1:40–1:55 · Real, mocked, next**
-"Devnet payment, signatures and checks are real. HMRC, the second approver, December's invoices and the pound token are
-simulated. First customer: a contractor paying 5 to 20 subcontractors. First test: will their accountant accept this receipt?"
+**1:38–1:47 · Pay twice?** → click **Sam Hughes · HB-0445** again
+"Already paid, and Pay is locked. We look for this invoice on chain before any retry."
 
-## If there is still no devnet SOL at 14:10, record anyway
-- Skip steps 1 and 5 above.
-- At 0:55 show the three amounts and the receipt text, and **do not click pay**. Say: "We could not fund our devnet wallet in
-  time, so this recording has no live payment."
-- Skip "Already paid".
-- At 1:40 say: "Signatures and checks run. The devnet payment has not been sent."
-- In the README change the "Real" devnet row to "Built, not yet sent" and delete the explorer link line.
+**1:47–1:55 · Real, mocked, next**
+"Real: the devnet payment, signatures and checks. Simulated: HMRC, the second approver, December's invoices and the test
+pound. First customer: a contractor paying 5 to 20 subcontractors. First test: will their accountant accept this receipt?"
+
+## To film again after a payment has gone through
+Delete `data/config.json`, `data/intents.json` and `data/decisions.json`, run `npm run setup` (new test token), restart the app.
+
+## After recording, in this order
+1. `npm run live`: finds the payment you filmed, checks a repeat is blocked, and puts its link in the README.
+2. Fill the README blanks: team name, team contributions, Devin line, video link.
+3. Commit and push. Open the repo and the video in a private window.
+4. Submit on BuilderBase by 14:50.
 
 ## Say and don't say
 - Say "one transaction, all or nothing". Don't quote a speed.
 - The data pack is **synthetic**: don't call Sam, his invoices or his bank rows real.
 - The tax wallet is a separate wallet, **not locked**. The checks run in our app before signing, not in an on-chain program.
+- Autopilot only checks. Don't call it a robot that pays.

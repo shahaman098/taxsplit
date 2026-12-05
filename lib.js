@@ -99,9 +99,13 @@ export async function checkPayment(item, { checkChain = true, secondApproval = n
   }
 
   if (checkChain) {
-    const prior = await findPrior(inv);
-    add('not-paid', !prior, 'Not already paid', prior ? `Already paid on devnet: ${prior.signature}` : 'No earlier payment for this invoice on devnet or in the local log.',
-      prior ? { explorer: explorer(prior.signature) } : {});
+    try {
+      const prior = await findPrior(inv);
+      add('not-paid', !prior, 'Not already paid', prior ? `Already paid on devnet: ${prior.signature}` : 'No earlier payment found in the available history.',
+        prior ? { explorer: explorer(prior.signature) } : {});
+    } catch (error) {
+      add('history', false, 'Payment history unavailable', error.message);
+    }
   }
   const split = { ...s, labour: Number(inv.labourPence), materials: Number(inv.materialsPence), rate };
   return { ok: checks.every((c) => c.ok), checks, split, memo: memoFor(inv, split, rate) };
@@ -110,15 +114,101 @@ export async function checkPayment(item, { checkChain = true, secondApproval = n
 export async function findPrior(inv) {
   const local = readJson('data/intents.json', {})[inv.invoiceId];
   if (local?.signature && local.status !== 'failed' && (!local.payTo || local.payTo === inv.payTo)) return local;
+  // A confirmed demo receipt is committed so a fresh clone shows the proof button without the payer's local history.
+  const demo = readJson('data/demo-receipt.json', {})[inv.invoiceId];
+  if (demo?.signature && (!demo.payTo || demo.payTo === inv.payTo)) return demo;
   const cfg = readJson('data/config.json', null);
   const sub = readJson('data/subcontractors.json', {})[inv.subcontractor];
   if (!cfg || !sub) return null;
   try {
-    const ata = getAssociatedTokenAddressSync(new PublicKey(cfg.mint), new PublicKey(sub.payTo));
-    const sigs = await conn.getSignaturesForAddress(ata, { limit: 100 });
-    const hit = sigs.find((x) => !x.err && x.memo && x.memo.includes(`TAXSPLIT v1 ${inv.invoiceId} `));
-    return hit ? { signature: hit.signature, status: hit.confirmationStatus } : null;
-  } catch { return null; }
+    // Setup can create a new demo mint. The payer's history still contains the earlier receipt.
+    const payer = keypair('payer').publicKey;
+    const sigs = await conn.getSignaturesForAddress(payer, { limit: 100 });
+    for (const hit of sigs.filter(x => !x.err && x.memo?.includes(`TAXSPLIT v1 ${inv.invoiceId} `))) {
+      const receipt = await conn.getParsedTransaction(hit.signature, { maxSupportedTransactionVersion: 0 });
+      if (!receipt?.meta) throw new Error('Receipt unavailable');
+      if (!receipt.meta.err && receipt.transaction.message.accountKeys[0].pubkey.equals(payer)) {
+        return { signature: hit.signature, status: hit.confirmationStatus };
+      }
+    }
+    if (sigs.length === 100) throw new Error('Incomplete payer history');
+    return null;
+  } catch { throw new Error('Cannot verify earlier payments on devnet. Payment is on hold.'); }
+}
+
+// Read a confirmed payment back from devnet and recompute the split from the signed invoice.
+// This is the proof a bookkeeper or judge can check without trusting the app that sent it.
+const RECEIPT_RE = /^TAXSPLIT v1 (\S+) UTR (\S+) labour (\d+) materials (\d+) CIS (\d+)% tax (\d+) net (\d+) h ([0-9a-f]+)$/;
+
+export async function verifyReceipt(signature) {
+  const checks = [];
+  const add = (id, ok, label, detail, extra = {}) => checks.push({ id, ok, label, detail, ...extra });
+  let tx;
+  try {
+    tx = await conn.getParsedTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+  } catch (e) {
+    throw new Error(`Could not read the transaction from devnet: ${e.message}`);
+  }
+  add('found', !!tx, 'Transaction found on devnet', tx ? 'The signature exists on devnet.' : 'No transaction found for that signature.');
+  if (!tx) return { ok: false, checks, signature, explorer: explorer(signature) };
+  add('success', !tx.meta?.err, 'Transaction succeeded', tx.meta?.err ? `On-chain error: ${JSON.stringify(tx.meta.err)}` : 'No on-chain error.');
+
+  const memos = (tx.transaction.message.instructions || [])
+    .filter((i) => i.program === 'spl-memo' || i.programId?.toBase58?.() === MEMO_PROGRAM.toBase58())
+    .map((i) => (typeof i.parsed === 'string' ? i.parsed : i.parsed?.info))
+    .filter((m) => typeof m === 'string');
+  const memo = memos.find((m) => m.startsWith('TAXSPLIT v1 '));
+  add('memo', !!memo, 'TaxSplit receipt is in the transaction', memo || 'No TaxSplit memo found.');
+  if (!memo) return { ok: false, checks, signature, explorer: explorer(signature) };
+
+  const m = memo.match(RECEIPT_RE);
+  add('memo-format', !!m, 'Receipt fields are readable', m ? 'Invoice, split, and hash are present.' : 'Memo does not match the TaxSplit v1 format.');
+  if (!m) return { ok: false, checks, signature, explorer: explorer(signature) };
+  const [, invoiceId, utr, labour, materials, rate, tax, net, hash] = m;
+  const item = readJson('data/run.json', []).find((x) => x.invoice?.invoiceId === invoiceId);
+  add('invoice', !!item, 'Invoice is in the local record', item ? `Found ${invoiceId}.` : `No local invoice ${invoiceId}.`);
+  if (!item) return { ok: false, checks, signature, explorer: explorer(signature) };
+
+  const inv = item.invoice;
+  const expected = cisSplit(inv.labourPence, inv.materialsPence, Number(rate));
+  add('labour', Number(labour) === Number(inv.labourPence), 'Labour matches the signed invoice', `${gbp(labour)} on chain vs ${gbp(inv.labourPence)} on the invoice.`);
+  add('materials', Number(materials) === Number(inv.materialsPence), 'Materials match the signed invoice', `${gbp(materials)} on chain vs ${gbp(inv.materialsPence)} on the invoice.`);
+  add('tax', Number(tax) === expected.tax, 'CIS tax recomputes exactly', `${gbp(tax)} on chain vs ${gbp(expected.tax)} from ${rate}% of labour.`);
+  add('net', Number(net) === expected.net, 'Net pay recomputes exactly', `${gbp(net)} on chain vs ${gbp(expected.net)} after tax.`);
+  add('hash', invoiceHash(inv).startsWith(hash), 'Invoice hash matches the memo', `Memo hash ${hash} vs ${invoiceHash(inv).slice(0, 12)} from the signed invoice.`);
+
+  const sub = readJson('data/subcontractors.json', {})[inv.subcontractor];
+  const cfg = readJson('data/config.json', null);
+  add('utr', utr === inv.utr, 'UTR matches the invoice', utr === inv.utr ? `UTR ${utr}.` : `Memo UTR ${utr} vs invoice ${inv.utr}.`);
+  add('rate', Number(rate) === Number(sub?.verification?.rate), 'CIS rate matches the HMRC verification', `${rate}% in the memo vs ${sub?.verification?.rate ?? 'no verified rate'}% on file.`);
+  add('address', inv.payTo === sub?.payTo, 'Payee is the address on file', inv.payTo === sub?.payTo ? `Pays ${short(inv.payTo)}.` : `Invoice asks for ${short(inv.payTo)}; file has ${short(sub?.payTo)}.`);
+
+  const pre = tx.meta?.preTokenBalances || [];
+  const post = tx.meta?.postTokenBalances || [];
+  const deltas = post.map((p) => {
+    const before = pre.find((x) => x.accountIndex === p.accountIndex);
+    const delta = BigInt(p.uiTokenAmount.amount) - BigInt(before?.uiTokenAmount.amount || '0');
+    return { mint: p.mint, owner: p.owner, delta };
+  }).filter((x) => x.delta !== 0n);
+  const netLeg = deltas.find((d) => d.owner === sub?.payTo && d.delta === BigInt(expected.net));
+  const taxLeg = deltas.find((d) => d.owner === cfg?.vault && d.delta === BigInt(expected.tax));
+  add('net-leg', !!netLeg, 'Net pay reached the subcontractor', netLeg ? `${gbp(expected.net)} to ${short(netLeg.owner)}.` : `No +${gbp(expected.net)} transfer to ${short(sub?.payTo)}.`);
+  add('tax-leg', !!taxLeg, 'CIS tax reached the tax vault', taxLeg ? `${gbp(expected.tax)} to ${short(taxLeg.owner)}.` : `No +${gbp(expected.tax)} transfer to ${short(cfg?.vault)}.`);
+
+  return {
+    ok: checks.every((c) => c.ok),
+    checks,
+    signature,
+    explorer: explorer(signature),
+    receipt: {
+      invoiceId,
+      utr,
+      memo,
+      mint: post[0]?.mint || netLeg?.mint || null,
+      split: expected,
+      transfers: deltas.map((d) => ({ owner: d.owner, mint: d.mint, direction: d.delta < 0n ? 'out' : 'in', amount: gbp(d.delta < 0n ? -d.delta : d.delta) })),
+    },
+  };
 }
 
 // The split itself: both token accounts (created if missing), net, tax and the receipt memo.

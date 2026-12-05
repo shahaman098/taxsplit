@@ -119,7 +119,7 @@ const $ = (s) => document.querySelector(s);
 const gbp = (p) => '£' + (Number(p) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (k) => k && k.length > 12 ? k.slice(0, 4) + '…' + k.slice(-4) : k;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let run = [], current = null, verdicts = {};
+let run = [], current = null, verdicts = {}, features = { voice: false };
 
 async function wallet() {
   const w = await (await fetch('/api/wallet')).json();
@@ -143,6 +143,7 @@ async function loadRun() {
   document.querySelectorAll('.item').forEach((el) => el.onclick = () => open(el.dataset.id));
 }
 async function open(id) {
+  window.speechSynthesis?.cancel();
   current = id; await loadRun();
   const x = run.find((r) => r.id === id);
   const v = await (await fetch('/api/check/' + id, { method: 'POST' })).json();
@@ -151,7 +152,9 @@ async function open(id) {
   verdicts[id] = { ok: v.ok, ask: bad.length && asks.length === bad.length };
   loadRun();
   const inv = x.invoice; const s = v.split;
-  const paidAlready = (bad.length === 1 && bad[0].id === 'not-paid') || (!!x.paid?.signature && bad.some((c) => c.id === 'not-paid'));
+  const receiptSig = x.paid?.signature || v.checks.find((c) => c.id === 'not-paid' && c.explorer)?.explorer.split('/tx/')[1]?.split('?')[0];
+  const prior = v.checks.find((c) => c.id === 'not-paid');
+  const paidAlready = !!prior && !prior.ok;
   const fixRate = bad.find((c) => c.id === 'rate');
   const second = bad.find((c) => c.needsSecond);
   const verdict = v.ok ? ['ok', `✓ Ready: pay ${gbp(s.net)} to ${inv.subcontractor.split(' (')[0]} and ${gbp(s.tax)} to the CIS vault in one transaction.`]
@@ -167,8 +170,12 @@ async function open(id) {
     <div class="split"><div class="box"><span>Invoice (labour ${gbp(s.labour)} + materials ${gbp(s.materials)})</span><b>${gbp(s.gross)}</b></div>
       <div class="box net"><span>Net pay → ${esc(inv.subcontractor.split(' (')[0])}</span><b>${gbp(s.net)}</b></div>
       <div class="box tax"><span>CIS ${s.rate}% on labour → tax vault</span><b>${gbp(s.tax)}</b></div></div>
-    <button class="ghost" id="voice">🔊 Hear this split (ElevenLabs)</button>
-    <div id="voiceNote" class="note" style="display:none;margin-top:10px"></div>
+    <details><summary>Hear this split or read the transcript</summary>
+      <p>${esc(v.narration)}</p>
+      ${window.speechSynthesis ? '<button class="ghost" id="deviceVoice">Read with device voice</button>' : ''}
+      ${features.voice ? '<button class="ghost" id="voice">Hear with ElevenLabs</button>' : ''}
+      <div id="voiceNote" role="status"></div><audio id="voicePlayer" controls hidden></audio>
+    </details>
     <div class="flow-wrap">
       <div class="flow-title"><span>One Solana transaction · 2 transfers + receipt · all or nothing</span><span style="color:${ink}">${status}</span></div>
       <svg class="flow-svg" viewBox="0 0 680 118" preserveAspectRatio="xMidYMid meet">
@@ -191,6 +198,7 @@ async function open(id) {
     <div class="verdict ${verdict[0]}">${esc(verdict[1])}</div>
     <ul class="checks">${v.checks.map((c) => `<li class="${c.ok ? 'ok' : (c.ask || c.needsSecond) ? 'ask' : 'bad'}"><span class="i">${c.ok ? '✓' : (c.ask || c.needsSecond) ? '?' : '✕'}</span><div><div class="l">${esc(c.label)}</div><div class="d">${esc(c.detail)}${c.explorer ? ` · <a href="${c.explorer}" target="_blank">explorer</a>` : ''}</div></div></li>`).join('')}</ul>
     <div class="note">Receipt written on chain: <span class="mono">${esc(v.memo)}</span></div>
+    ${receiptSig ? '<button class="ghost" id="verifyReceipt">Verify this receipt from devnet</button><div id="receipt"></div>' : ''}
     ${fixRate ? `<button class="ghost" id="fix">Re-verify with HMRC and correct the rate (simulated)</button> ` : ''}
     ${second ? `<button class="ghost" id="second">Second approver: Brixmoor finance director approves</button> ` : ''}
     <button class="primary" id="pay" ${v.ok ? '' : 'disabled'}>Approve and pay ${gbp(s.gross)}</button>
@@ -198,13 +206,49 @@ async function open(id) {
   if ($('#fix')) $('#fix').onclick = async () => { await fetch('/api/fix-rate/' + id, { method: 'POST' }); open(id); };
   if ($('#second')) $('#second').onclick = async () => { await fetch('/api/second/' + id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: 'Brixmoor finance director (simulated)' }) }); open(id); };
   $('#pay').onclick = () => doPay(x, s);
-  if ($('#voice')) $('#voice').onclick = async () => {
-    const note = $('#voiceNote'); note.style.display = 'block'; note.textContent = 'Generating the voice…';
-    const r = await fetch('/api/voice/' + id);
-    if (!r.ok) { const j = await r.json().catch(() => ({})); const msg = String(j.detail || '').includes('text_to_speech') ? 'the ElevenLabs key needs the text_to_speech permission.' : (j.error || r.status); note.textContent = 'Voice unavailable: ' + msg; return; }
-    const audio = new Audio(URL.createObjectURL(await r.blob()));
-    audio.play();
-    note.textContent = 'Playing the split, read by ElevenLabs. The human still approves the payment.';
+  if ($('#verifyReceipt')) $('#verifyReceipt').onclick = async ({ currentTarget: button }) => {
+    button.disabled = true;
+    const out = $('#receipt');
+    out.innerHTML = '<div class="note">Reading the confirmed transaction and recomputing the split…</div>';
+    try {
+      const r = await fetch('/api/receipt/' + receiptSig);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      out.innerHTML = `<div class="verdict ${j.ok ? 'ok' : 'bad'}">${j.ok ? '✓ Receipt verified independently from devnet' : '✕ Receipt did not verify'}</div>
+        <ul class="checks">${j.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><span class="i">${c.ok ? '✓' : '✕'}</span><div><div class="l">${esc(c.label)}</div><div class="d">${esc(c.detail)}</div></div></li>`).join('')}</ul>
+        <div class="note">Mint <span class="mono">${esc(j.receipt?.mint || '–')}</span> · ${j.receipt?.transfers?.map((t) => `${t.direction === 'out' ? '−' : '+'}${esc(t.amount)} ${esc(short(t.owner))}`).join(' · ') || ''} · <a href="${esc(j.explorer)}" target="_blank">explorer</a></div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="note">Could not verify: ${esc(e.message)}</div>`;
+    } finally { button.disabled = false; }
+  };
+  const note = $('#voiceNote');
+  const player = $('#voicePlayer');
+  if ($('#deviceVoice')) $('#deviceVoice').onclick = () => {
+    player.pause();
+    speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(v.narration);
+    speech.lang = 'en-GB';
+    speech.onstart = () => { note.textContent = 'Playing with the device voice.'; };
+    speech.onerror = () => { note.textContent = 'Device voice unavailable. The transcript is above.'; };
+    speechSynthesis.speak(speech);
+  };
+  if ($('#voice')) $('#voice').onclick = async ({ currentTarget: button }) => {
+    button.disabled = true;
+    note.textContent = 'Requesting ElevenLabs audio…';
+    try {
+      const r = await fetch('/api/voice/' + id);
+      if (!r.ok) throw new Error((await r.json()).error);
+      const blob = await r.blob();
+      if (!player.isConnected) return;
+      URL.revokeObjectURL(player.src);
+      player.src = URL.createObjectURL(blob);
+      player.hidden = false;
+      window.speechSynthesis?.cancel();
+      await player.play();
+      note.textContent = 'Playing with ElevenLabs.';
+    } catch (error) {
+      note.textContent = error.message + ' The transcript is above.';
+    } finally { button.disabled = false; }
   };
 }
 async function doPay(x, s) {
@@ -271,7 +315,8 @@ $('#autopilotBtn').onclick = async () => {
 const hideAuto = () => { $('#autoBar').classList.remove('show'); document.body.classList.remove('auto-on'); };
 $('#autoClose').onclick = hideAuto;
 $('#detail').addEventListener('click', (e) => { if (['fix', 'pay', 'second'].includes(e.target.id)) hideAuto(); });
-wallet(); loadRun();
+fetch('/api/features').then((r) => r.json()).then((f) => { features = f; }).catch(() => {}).finally(loadRun);
+wallet();
 </script>
 </body>
 </html>

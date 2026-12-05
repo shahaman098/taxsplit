@@ -6,3 +6,5 @@ data/audio/
 # made by setup and payments; each clone creates its own
 data/config.json
 data/intents.json
+
+data/decisions.json

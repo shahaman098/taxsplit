@@ -1,17 +1,21 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import { createHash } from 'node:crypto';
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { ROOT, readJson, checkPayment, pay, txStatus, replay, keypair, conn, explorer } from './lib.js';
+import { ROOT, readJson, writeJson, checkPayment, pay, txStatus, replay, keypair, conn, explorer, verifyReceipt } from './lib.js';
 
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(ROOT, 'public')));
 
-// Human decisions made in the UI. Kept in memory for the demo and labelled as simulated.
-const corrections = {}; // id -> { rate, by, at }
-const approvals = {}; // id -> "name, time"
+// Human decisions made in the UI. Persisted locally so a restart does not lose an approval.
+// In production this belongs in an append-only database with the actor and reason.
+const saved = readJson('data/decisions.json', {});
+const corrections = saved.corrections || {}; // id -> { rate, by, at }
+const approvals = saved.approvals || {}; // id -> "name, time"
+const saveDecisions = () => writeJson('data/decisions.json', { corrections, approvals });
 const now = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 const item = (id) => {
   const it = readJson('data/run.json', []).find((x) => x.id === id);
@@ -39,7 +43,7 @@ app.get('/api/wallet', wrap(async (_req, res) => {
   const payer = keypair('payer').publicKey;
   const out = { payer: payer.toBase58(), sol: (await conn.getBalance(payer)) / 1e9, tgbp: null, vault: cfg?.vault || null, vaultBal: null };
   if (cfg) {
-    const bal = async (owner) => { try { return (await conn.getTokenAccountBalance(getAssociatedTokenAddressSync(new PublicKey(cfg.mint), new PublicKey(owner)))).value.uiAmountString; } catch { return '0'; } };
+    const bal = async (owner) => { try { return (await conn.getTokenAccountBalance(getAssociatedTokenAddressSync(new PublicKey(cfg.mint), new PublicKey(owner)))).value.uiAmountString; } catch { return null; } };
     out.tgbp = await bal(payer.toBase58()); out.vaultBal = await bal(cfg.vault);
   }
   res.json(out);
@@ -47,7 +51,8 @@ app.get('/api/wallet', wrap(async (_req, res) => {
 app.post('/api/check/:id', wrap(async (req, res) => {
   const it = item(req.params.id);
   if (!it) return res.status(404).json({ error: 'Not found' });
-  res.json(await checkPayment(it, opts(req.params.id)));
+  const result = await checkPayment(it, opts(req.params.id));
+  res.json({ ...result, narration: narration(it.invoice.invoiceId, result.split) });
 }));
 app.post('/api/check-all', wrap(async (_req, res) => {
   const t0 = performance.now(); const results = [];
@@ -65,12 +70,14 @@ app.post('/api/fix-rate/:id', (req, res) => {
   const v = subs[it?.invoice.subcontractor]?.verification;
   if (!v) return res.status(400).json({ error: 'No verified rate on file. Verify with HMRC first.' });
   corrections[req.params.id] = { rate: v.rate, by: 'Payroll, after re-verifying with HMRC (simulated)', at: now() };
+  saveDecisions();
   res.json(corrections[req.params.id]);
 });
 app.post('/api/second/:id', (req, res) => {
   const who = String(req.body?.approver || '').trim();
   if (!who) return res.status(400).json({ error: 'Name the second approver.' });
   approvals[req.params.id] = `${who}, ${now()}`;
+  saveDecisions();
   res.json({ approval: approvals[req.params.id] });
 });
 app.post('/api/pay/:id', async (req, res) => {
@@ -80,32 +87,51 @@ app.post('/api/pay/:id', async (req, res) => {
   try { res.json(await pay(it, opts(req.params.id))); } catch (e) { res.status(409).json({ error: e.message }); }
 });
 app.get('/api/status/:sig', wrap(async (req, res) => res.json({ status: await txStatus(req.params.sig), explorer: explorer(req.params.sig) })));
+app.get('/api/receipt/:sig', wrap(async (req, res) => {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(req.params.sig)) return res.status(400).json({ error: 'Not a Solana signature.' });
+  res.json(await verifyReceipt(req.params.sig));
+}));
+app.get('/api/health', (_req, res) => res.json({
+  ok: true,
+  service: 'taxsplit',
+  network: 'devnet',
+  payer: keypair('payer').publicKey.toBase58(),
+  at: new Date().toISOString(),
+}));
 
+// The voice button only appears when switched on, so the demo never shows a button that cannot work.
+const voiceEnabled = () => process.env.VOICE_ENABLED === '1' && !!process.env.ELEVENLABS_API_KEY;
+app.get('/api/features', (_req, res) => res.json({ voice: voiceEnabled() }));
+function narration(id, s) {
+  // Written to be heard: whole pounds are spoken without ".00".
+  const pounds = p => `${(p / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 })} pounds`;
+  return `Here is the split for invoice ${id}. Tax is ${s.rate} percent, on ${pounds(s.labour)} of labour only: ${pounds(s.tax)}, to the tax wallet. The subcontractor receives ${pounds(s.net)}. Materials are not taxed. Nothing moves until you approve.`;
+}
 // Money Talks: the payment explained out loud, using the same numbers on screen.
 // The key stays server-side; the browser only receives audio.
 app.get('/api/voice/:id', wrap(async (req, res) => {
   const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) return res.status(503).json({ error: 'Voice is not configured (ELEVENLABS_API_KEY missing).' });
+  if (!voiceEnabled()) return res.status(503).json({ error: 'ElevenLabs is switched off.' });
   const it = item(req.params.id);
   if (!it) return res.status(404).json({ error: 'Not found' });
-  const v = await checkPayment(it, opts(req.params.id));
-  const s = v.split; const inv = it.invoice;
-  const pounds = (p) => (p % 100 === 0 ? String(p / 100) : (p / 100).toFixed(2));
-  const text = `Invoice ${inv.invoiceId}. Gross ${pounds(s.gross)} pounds. CIS at ${s.rate} percent on labour of ${pounds(s.labour)} pounds: ${pounds(s.tax)} pounds to the tax vault. Net pay ${pounds(s.net)} pounds. Materials of ${pounds(s.materials)} pounds are not taxed.`;
+  const v = await checkPayment(it, { checkChain: false });
+  const text = narration(it.invoice.invoiceId, v.split);
+  const voice = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
   const dir = path.join(ROOT, 'data', 'audio');
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${req.params.id}-${s.rate}.mp3`);
+  const file = path.join(dir, createHash('sha256').update(JSON.stringify([voice, text, 'eleven_multilingual_v2'])).digest('hex') + '.mp3');
   if (fs.existsSync(file)) return res.type('audio/mpeg').sendFile(file);
-  const voice = process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}`, {
     method: 'POST',
+    signal: AbortSignal.timeout(12000),
     headers: { 'xi-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.4, similarity_boost: 0.75 } }),
   });
   if (!r.ok) {
-    const detail = (await r.text()).slice(0, 300);
-    return res.status(502).json({ error: 'ElevenLabs refused the request.', detail });
+    const denied = (await r.text()).includes('text_to_speech');
+    return res.status(502).json({ error: denied ? 'The ElevenLabs key needs Text to Speech permission.' : 'ElevenLabs is unavailable.' });
   }
+  if (!r.headers.get('content-type')?.startsWith('audio/')) return res.status(502).json({ error: 'No audio received.' });
   const buf = Buffer.from(await r.arrayBuffer());
   fs.writeFileSync(file, buf);
   res.type('audio/mpeg').send(buf);

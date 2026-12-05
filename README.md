@@ -45,31 +45,41 @@ files (`clients/hughes/bank/`, `this-week/hughes/bank/`), with the row on screen
 6. **▶ Run Autopilot** walks the screen through the replay and every payment's checks, then stops. It never pays: a person
    approves each payment.
 
-## Money Talks (ElevenLabs)
-The **Hear this split** button on any payment calls a server-side ElevenLabs endpoint and reads the exact numbers: gross, CIS
-on labour only, net pay, and why the materials are not taxed. The API key never reaches the browser. Voice explains; the human
-still approves. This is the Money Talks side-challenge entry.
-
-Requires `ELEVENLABS_API_KEY` with **text_to_speech** permission in `.env` (copy `.env.example`). Audio is cached in
-`data/audio/` for the demo; the folder is git-ignored.
+## Hear a payment split
+Select an invoice and open **Hear this split or read the transcript**. Its transcript uses the same proposed amounts as the payment review.
+**Read with device voice** uses the browser's speech synthesizer where available. Neither reading option approves a payment.
+For ElevenLabs playback, configure a server-side `ELEVENLABS_API_KEY` with Text to Speech permission and `VOICE_ENABLED=1`
+in `.env` (see `.env.example`), then restart. If the provider refuses the request, the transcript and device option remain available.
 
 ## Verify it yourself
-- Split payment for HB-0445: **not yet sent**, because the demo wallet had no devnet SOL. A read-only devnet simulation of the
-  split (token setup, both transfers and the receipt) ran with no error; nothing was signed or sent.
-- Contractor (Brixmoor) wallet: `AvR5JV5ePqiGro8Vdv8NmVGXjHtg65E2kS7bp2daVsmF` · CIS vault: `CagPdVBmZDtrYoJ9X5MkpAeehRhHiQQSU7fveQ4h3Mfw` · tGBP mint: not yet created
+- Split payment for HB-0445: [confirmed devnet transaction](https://explorer.solana.com/tx/hvC3pwyHJQCUBChoPFju8BEr9zfsJpAgX78SKWo1m3kTe7SCiTwzVkxaGKzYnHjkdzspPARxWhxydoK4WWQze8A?cluster=devnet) (two transfers, 1,250.00 and 290.00 tGBP, plus the memo)
+- Payer (Brixmoor): `9LjocPWN78ZkgTZNnL5XegVPiKU6VqAdZm25eVLBTXhV` · Contractor (Sam Hughes): `HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N`
+- CIS vault: `CagPdVBmZDtrYoJ9X5MkpAeehRhHiQQSU7fveQ4h3Mfw` · tGBP mint: `6LSHPsMDxvHafLg7ubaCiHe7iwuUiaCfA8LjJaHbwSt`
+
+### Verify the receipt from the chain
+Open HB-0445 and press **Verify this receipt from devnet**. `GET /api/receipt/:sig` reads the confirmed transaction,
+extracts the memo, recomputes the CIS split from the signed invoice, and checks the net and tax transfers. `npm run test:receipt`
+runs the same proof against the README link. The repo includes `data/demo-receipt.json` so a fresh clone shows the same
+proof button; it contains a public signature, not a key. This is evidence a bookkeeper can check without trusting the app that sent it.
 
 ## What's real, staged and mocked
 | Part | Status |
 |---|---|
-| Devnet transfers, memo, explorer links, duplicate search on chain | **Built, not yet sent** (simulated on devnet; the wallet is unfunded) |
+| Devnet transfers, memo, explorer links, duplicate search on chain | **Real** (Solana devnet) |
+| Receipt verification (`/api/receipt/:sig`, `npm run test:receipt`) | **Real**: reads the transaction, recomputes the split, checks both transfers |
 | Signing and verification | **Real** (tweetnacl ed25519) |
 | Sam's invoices, bank receipts, CIS statements, verification number V9012345001, 20% registration | **From the pack** |
 | The £714 replay | **Computed** from those files; values transcribed from the invoice PDFs, each row cites its bank file and row |
 | December invoices HB-0445, HB-0446, Dan Okafor, the "new bank details" email | **Staged** |
 | HMRC re-verification and the second approver | **Simulated** in the UI, and labelled |
 | tGBP | **Test token** minted by this demo on devnet. Not real money |
-| ElevenLabs voice | **Real** API call when the key has text_to_speech; audio cached in `data/audio/` (git-ignored) |
+| ElevenLabs voice | **Built, not used**: the supplied key returned `401` (missing Text to Speech permission). Device voice is the working fallback; do not claim the side challenge |
 | CIS vault | A devnet wallet standing in for the contractor's CIS holding account, paid to HMRC by the 22nd |
+
+## Before real money
+This is a devnet prototype. Before a live pound moves: integrate HMRC CIS verification, replace local JSON keys with a
+KMS or multisig signer, add authenticated approval and an append-only audit log, move payment intents to a database with
+unique constraints, and get legal/tax review of the tax-vault model. See `SECURITY.md`.
 
 ## What we borrowed from past winners
 | Winner | Idea we used |
@@ -89,8 +99,9 @@ README are about the root app.
 ```bash
 npm install
 npm run setup   # wallets and demo data; fund the payer with devnet SOL, then run again to mint tGBP
-npm test        # offline: split maths, £714 replay total, every run verdict
-npm start       # http://localhost:4322
+npm test          # offline: split maths, £714 replay total, every run verdict
+npm run test:receipt  # live: read the README receipt from devnet and recompute it
+npm start         # http://localhost:4322
 ```
 Keys stay in `keys/` (git-ignored). Devnet only.
 
@@ -111,6 +122,9 @@ accountant accept the on-chain receipt as the CIS payment record, and will subco
 The Alfrd Solana Kit was read for its payment-safety rules; its SDP code is not used.
 
 ## Team contributions
+> **Required before submission.** Add one line per teammate with the screen, test or decision they owned.
+> This block is intentionally not fabricated; the event requires at least three people.
+
 - _Name_: _what they built, checked or designed_
 - _Name_: …
 - _Name_: …

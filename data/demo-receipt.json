@@ -1,0 +1,17 @@
+{
+  "HB-0445": {
+    "status": "confirmed",
+    "signature": "hvC3pwyHJQCUBChoPFju8BEr9zfsJpAgX78SKWo1m3kTe7SCiTwzVkxaGKzYnHjkdzspPARxWhxydoK4WWQze8A",
+    "payTo": "HJgQ9J6eLv3xyuvYjRy2zFx5BjmjGKhviwA9Um3Asv2N",
+    "split": {
+      "gross": 154000,
+      "tax": 29000,
+      "net": 125000,
+      "labour": 145000,
+      "materials": 9000,
+      "rate": 20
+    },
+    "at": "2026-12-05T14:39:21.548Z",
+    "note": "Confirmed devnet receipt used by the demo. Not a secret; no key material."
+  }
+}
