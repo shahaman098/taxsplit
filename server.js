@@ -18,6 +18,12 @@ const item = (id) => {
   return corrections[id] ? { ...it, contractorRatePct: corrections[id].rate, correction: corrections[id] } : it;
 };
 const opts = (id) => ({ secondApproval: approvals[id] || null });
+// Express 4 does not catch rejected promises from async handlers. Fail the request,
+// never leave the demo hanging, if an RPC or verification call throws.
+const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => {
+  console.error(e.message);
+  if (!res.headersSent) res.status(500).json({ error: e.message });
+});
 
 app.get('/api/run', (_req, res) => {
   const intents = readJson('data/intents.json', {});
@@ -27,7 +33,7 @@ app.get('/api/run', (_req, res) => {
   }));
 });
 app.get('/api/replay', (_req, res) => res.json(replay()));
-app.get('/api/wallet', async (_req, res) => {
+app.get('/api/wallet', wrap(async (_req, res) => {
   const cfg = readJson('data/config.json', null);
   const payer = keypair('payer').publicKey;
   const out = { payer: payer.toBase58(), sol: (await conn.getBalance(payer)) / 1e9, tgbp: null, vault: cfg?.vault || null, vaultBal: null };
@@ -36,13 +42,13 @@ app.get('/api/wallet', async (_req, res) => {
     out.tgbp = await bal(payer.toBase58()); out.vaultBal = await bal(cfg.vault);
   }
   res.json(out);
-});
-app.post('/api/check/:id', async (req, res) => {
+}));
+app.post('/api/check/:id', wrap(async (req, res) => {
   const it = item(req.params.id);
   if (!it) return res.status(404).json({ error: 'Not found' });
   res.json(await checkPayment(it, opts(req.params.id)));
-});
-app.post('/api/check-all', async (_req, res) => {
+}));
+app.post('/api/check-all', wrap(async (_req, res) => {
   const t0 = performance.now(); const results = [];
   for (const x of readJson('data/run.json', [])) {
     const v = await checkPayment(item(x.id), opts(x.id));
@@ -50,7 +56,7 @@ app.post('/api/check-all', async (_req, res) => {
     results.push({ id: x.id, ok: v.ok, gross: v.split.gross, ask: bad.length > 0 && bad.every((c) => c.ask || c.needsSecond) });
   }
   res.json({ ms: Math.max(1, Math.round(performance.now() - t0)), results });
-});
+}));
 // Re-verification result entered by the payroll clerk (simulated HMRC response, labelled in the UI).
 app.post('/api/fix-rate/:id', (req, res) => {
   const subs = readJson('data/subcontractors.json', {});
@@ -72,7 +78,7 @@ app.post('/api/pay/:id', async (req, res) => {
   if (req.body?.approve !== true) return res.status(400).json({ error: 'Payment needs explicit approval.' });
   try { res.json(await pay(it, opts(req.params.id))); } catch (e) { res.status(409).json({ error: e.message }); }
 });
-app.get('/api/status/:sig', async (req, res) => res.json({ status: await txStatus(req.params.sig), explorer: explorer(req.params.sig) }));
+app.get('/api/status/:sig', wrap(async (req, res) => res.json({ status: await txStatus(req.params.sig), explorer: explorer(req.params.sig) })));
 
 const port = Number(process.env.PORT || 4322);
 app.listen(port, () => console.log(`TaxSplit on http://localhost:${port}`));
