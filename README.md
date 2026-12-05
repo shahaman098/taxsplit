@@ -1,13 +1,6 @@
 # TaxSplit
 
-## One product, two modules
-This repository is one product: **payments with rules built in**.
-- **TaxSplit (root):** the CIS rule, the HMRC rate check, and the atomic split of net pay + tax + receipt.
-- **`modules/signed-pay/`:** the invoice signature layer. The supplier signs the invoice and pay-to address; a redirect or a tampered amount breaks the signature. It is the same check the TaxSplit payment run uses, packaged as its own surface.
-
-The demo runs the root app. The module is the proof that the authority behind the invoice is cryptographic, not an email.
-
-**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
+**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Side challenge:** Money Talks (ElevenLabs) · **Demo video:** _link_
 
 Every contractor payment is split in one all-or-nothing Solana transaction: **net pay to the subcontractor, CIS tax to a
 separate tax wallet, and a receipt on chain.** Before any money can move, TaxSplit checks the rate HMRC verified (not the one
@@ -45,25 +38,37 @@ files (`clients/hughes/bank/`, `this-week/hughes/bank/`), with the row on screen
    - **tax on labour only**, never materials
    - **within the usual amount** for that subcontractor, otherwise a second approver
    - **not already paid** (memo search on chain, plus a local intent log)
-3. **One transaction, three instructions:** net → subcontractor, tax → CIS vault, memo receipt
-   (`TAXSPLIT v1 HB-0445 UTR … labour … materials … CIS 20% tax … net …`). Solana runs all three or none.
+3. **One transaction:** net → subcontractor, tax → CIS vault and a memo receipt (token accounts are created in it if missing)
+   (`TAXSPLIT v1 HB-0445 UTR … labour … materials … CIS 20% tax … net …`). Solana runs all of it or none.
 4. **Status shown honestly**: approved → submitted → confirmed → finalized, with an explorer link.
 5. **Check the whole run** in one click, with time taken and the amount held for a person.
+6. **▶ Run Autopilot** walks the screen through the replay and every payment's checks, then stops. It never pays: a person
+   approves each payment.
+
+## Money Talks (ElevenLabs)
+The **Hear this split** button on any payment calls a server-side ElevenLabs endpoint and reads the exact numbers: gross, CIS
+on labour only, net pay, and why the materials are not taxed. The API key never reaches the browser. Voice explains; the human
+still approves. This is the Money Talks side-challenge entry.
+
+Requires `ELEVENLABS_API_KEY` with **text_to_speech** permission in `.env` (copy `.env.example`). Audio is cached in
+`data/audio/` for the demo; the folder is git-ignored.
 
 ## Verify it yourself
-- Split payment for HB-0445: _devnet explorer link_ (two transfers, 1,250.00 and 290.00 tGBP, plus the memo)
-- Contractor (Brixmoor) wallet: `AvR5JV5ePqiGro8Vdv8NmVGXjHtg65E2kS7bp2daVsmF` · CIS vault: _address_ · tGBP mint: _address_
+- Split payment for HB-0445: **not yet sent**, because the demo wallet had no devnet SOL. A read-only devnet simulation of the
+  split (token setup, both transfers and the receipt) ran with no error; nothing was signed or sent.
+- Contractor (Brixmoor) wallet: `AvR5JV5ePqiGro8Vdv8NmVGXjHtg65E2kS7bp2daVsmF` · CIS vault: `CagPdVBmZDtrYoJ9X5MkpAeehRhHiQQSU7fveQ4h3Mfw` · tGBP mint: not yet created
 
 ## What's real, staged and mocked
 | Part | Status |
 |---|---|
-| Devnet transfers, memo, explorer links, duplicate search on chain | **Real** (Solana devnet) |
+| Devnet transfers, memo, explorer links, duplicate search on chain | **Built, not yet sent** (simulated on devnet; the wallet is unfunded) |
 | Signing and verification | **Real** (tweetnacl ed25519) |
 | Sam's invoices, bank receipts, CIS statements, verification number V9012345001, 20% registration | **From the pack** |
 | The £714 replay | **Computed** from those files; values transcribed from the invoice PDFs, each row cites its bank file and row |
 | December invoices HB-0445, HB-0446, Dan Okafor, the "new bank details" email | **Staged** |
 | HMRC re-verification and the second approver | **Simulated** in the UI, and labelled |
 | tGBP | **Test token** minted by this demo on devnet. Not real money |
+| ElevenLabs voice | **Real** API call when the key has text_to_speech; audio cached in `data/audio/` (git-ignored) |
 | CIS vault | A devnet wallet standing in for the contractor's CIS holding account, paid to HMRC by the 22nd |
 
 ## What we borrowed from past winners
@@ -75,6 +80,10 @@ files (`clients/hughes/bank/`, `this-week/hughes/bank/`), with the row on screen
 | Paynetics hackathon (risk-triggered review won) | Only risky payments reach a person, each with the reason |
 | DTCC AI Hackathon 2025 (measurable time saved) | One click checks the whole run, and the replay shows the money effect on real data |
 | Airwallex agentic banking hackathon | Rules and maths are deterministic code; nothing financial is decided by a model |
+
+## Also in this repo
+`modules/signed-pay/` is a standalone app for the invoice-signature check on its own, with its own README. The demo and this
+README are about the root app.
 
 ## Run it
 ```bash

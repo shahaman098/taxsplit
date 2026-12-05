@@ -61,8 +61,27 @@
   .result { margin-top:12px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; } .result a, .d a { color:var(--accent); font-weight:500; }
   .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; } .step { font-size:12px; padding:3px 11px; border-radius:999px; background:var(--soft); color:var(--muted); } .step.on { background:var(--okbg); color:var(--ok); font-weight:600; }
   .empty { padding:40px; color:var(--muted); text-align:center; }
+  .auto-btn { background:linear-gradient(135deg, #5266eb, #7c3aed); color:#fff; display:inline-flex; align-items:center; gap:7px; padding:7px 16px; border-radius:999px; font-size:13px; font-weight:600; box-shadow:0 2px 10px rgba(82,102,235,.28); }
+  .auto-btn:hover { filter:brightness(1.08); } .auto-btn:disabled { opacity:.6; cursor:wait; }
+  .auto-bar { display:none; position:fixed; left:248px; right:16px; bottom:12px; z-index:10; background:#141624; color:#e6e8f2; border-radius:12px; padding:12px 18px; border:1px solid #2b2f4a; box-shadow:0 8px 30px rgba(20,22,36,.3); }
+  body.auto-on .wrap { padding-bottom:190px; }
+  .auto-close { background:transparent; color:#9aa0be; padding:0 4px; margin:0 0 0 10px; }
+  .auto-bar.show { display:block; }
+  .auto-head { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; font-weight:600; margin-bottom:8px; }
+  .auto-dot { width:8px; height:8px; border-radius:50%; background:#34d399; display:inline-block; margin-right:7px; animation:pulse 1.1s infinite; }
+  .auto-log { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; line-height:1.6; color:#b8bdd8; max-height:77px; overflow-y:auto; }
+  .auto-log .ok { color:#34d399; } .auto-log .bad { color:#f87171; } .auto-log .ask { color:#fbbf24; }
+  .flow-wrap { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; background:var(--side); }
+  .flow-title { font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between; }
+  .flow-svg { width:100%; height:118px; display:block; }
+  .flow-line { fill:none; stroke-width:2.4; stroke-dasharray:6 5; animation:dash 1.2s linear infinite; }
+  .flow-line.blocked { stroke:#d93025; stroke-dasharray:3 4; animation:none; opacity:.55; }
+  .flow-line.held { stroke:#c58a12; stroke-dasharray:3 4; animation:none; opacity:.65; }
+  .flow-line.paid { stroke:#4354c8; stroke-dasharray:none; animation:none; opacity:.55; }
+  @keyframes dash { to { stroke-dashoffset:-22; } }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.4; transform:scale(.82); } }
   @media (max-width:1100px) { .grid { grid-template-columns:minmax(0,1fr); } }
-  @media (max-width:800px) { .app { grid-template-columns:minmax(0,1fr); } aside { display:none; } .split { grid-template-columns:minmax(0,1fr); } .wrap { padding:20px 16px 40px; } .topbar { padding:12px 16px; } }
+  @media (max-width:800px) { .auto-bar { left:16px; } .app { grid-template-columns:minmax(0,1fr); } aside { display:none; } .split { grid-template-columns:minmax(0,1fr); } .wrap { padding:20px 16px 40px; } .topbar { padding:12px 16px; } }
 </style>
 </head>
 <body>
@@ -77,9 +96,10 @@
   <div class="side-foot">Solana devnet. tGBP is a test token, not real money.</div>
 </aside>
 <main>
-<div class="topbar"><span>Brixmoor Developments Ltd</span><span class="chip">Devnet</span></div>
+<div class="topbar"><span>Brixmoor Developments Ltd</span><div style="display:flex;align-items:center;gap:10px"><button class="auto-btn" id="autopilotBtn">▶ Run Autopilot</button><span class="chip">Devnet</span></div></div>
 <div class="wrap">
   <div><h1>December payment run</h1><p class="lead">Contractor payments with the tax rules built in: net pay to the builder, CIS tax to a separate tax wallet, and a receipt on chain — one transaction, all or nothing.</p></div>
+  <div class="auto-bar" id="autoBar"><div class="auto-head"><span><span class="auto-dot" id="autoDot"></span><span id="autoStatus">TaxSplit Autopilot</span></span><span style="font-size:11.5px;color:#9aa0be">Checks only. A person approves every payment.<button class="auto-close" id="autoClose" aria-label="Close">✕</button></span></div><div class="auto-log" id="autoLog"></div></div>
   <section class="card" id="balances"><h2><span>Balances</span></h2><div class="wallet" id="wallet">Loading…</div></section>
   <section class="card" id="history">
     <h2><span>What happened to Sam · organisers' data pack (synthetic), Sep–Nov 2026</span><button class="ghost" id="replayBtn">Replay with TaxSplit</button></h2>
@@ -131,18 +151,43 @@ async function open(id) {
   verdicts[id] = { ok: v.ok, ask: bad.length && asks.length === bad.length };
   loadRun();
   const inv = x.invoice; const s = v.split;
-  const paidAlready = bad.length === 1 && bad[0].id === 'not-paid';
+  const paidAlready = (bad.length === 1 && bad[0].id === 'not-paid') || (!!x.paid?.signature && bad.some((c) => c.id === 'not-paid'));
   const fixRate = bad.find((c) => c.id === 'rate');
   const second = bad.find((c) => c.needsSecond);
   const verdict = v.ok ? ['ok', `✓ Ready: pay ${gbp(s.net)} to ${inv.subcontractor.split(' (')[0]} and ${gbp(s.tax)} to the CIS vault in one transaction.`]
     : paidAlready ? ['bad', '✕ Already paid. Paying again would send the money twice.']
     : verdicts[id].ask ? ['ask', '⚠ Needs you: ' + (asks[0].ask || 'a second approver must sign off.')]
     : ['bad', '✕ Blocked: ' + bad[0].label.toLowerCase() + ' failed. Do not pay. Call the subcontractor on the number you already have.'];
+  const [flow, ink, fill, status, pill] = v.ok ? ['', '#117a52', '#e8f6ef', '● READY TO SIGN', '1 ATOMIC TX']
+    : paidAlready ? ['paid', '#4354c8', '#eef0fd', '● ALREADY PAID', 'PAID']
+    : verdicts[id].ask ? ['held', '#8a5a00', '#fdf5e4', '● HELD FOR A PERSON', 'NEEDS YOU']
+    : ['blocked', '#b3261e', '#fdeeee', '● BLOCKED BEFORE SIGNING', 'BLOCKED'];
   $('#detail').innerHTML = `
     <div class="note"><b>${esc(inv.invoiceId)}</b> · ${esc(inv.description)} · signed by <span class="mono">${short(inv.signer)}</span> · pay to <span class="mono">${short(inv.payTo)}</span><br>${esc(x.note)}. Source: ${esc(x.source)}${x.correction ? `<br><b>Rate corrected to ${x.correction.rate}%</b> by ${esc(x.correction.by)}, ${esc(x.correction.at)}` : ''}</div>
     <div class="split"><div class="box"><span>Invoice (labour ${gbp(s.labour)} + materials ${gbp(s.materials)})</span><b>${gbp(s.gross)}</b></div>
       <div class="box net"><span>Net pay → ${esc(inv.subcontractor.split(' (')[0])}</span><b>${gbp(s.net)}</b></div>
       <div class="box tax"><span>CIS ${s.rate}% on labour → tax vault</span><b>${gbp(s.tax)}</b></div></div>
+    <button class="ghost" id="voice">🔊 Hear this split (ElevenLabs)</button>
+    <div id="voiceNote" class="note" style="display:none;margin-top:10px"></div>
+    <div class="flow-wrap">
+      <div class="flow-title"><span>One Solana transaction · 2 transfers + receipt · all or nothing</span><span style="color:${ink}">${status}</span></div>
+      <svg class="flow-svg" viewBox="0 0 680 118" preserveAspectRatio="xMidYMid meet">
+        <rect x="6" y="34" width="172" height="50" rx="10" fill="#ffffff" stroke="#d5d8e6" stroke-width="1.5"/>
+        <text x="92" y="54" text-anchor="middle" font-size="11" fill="#70738f">Brixmoor Treasury</text>
+        <text x="92" y="72" text-anchor="middle" font-size="14" font-weight="600" fill="#1e1e2a">${gbp(s.gross)}</text>
+        <path class="flow-line ${flow}" stroke="#117a52" d="M 178 52 C 250 52, 260 20, 340 20 L 420 20"/>
+        <path class="flow-line ${flow}" stroke="#c58a12" d="M 178 59 L 420 59"/>
+        <path class="flow-line ${flow}" stroke="#5266eb" d="M 178 66 C 250 66, 260 98, 340 98 L 420 98"/>
+        <rect x="255" y="45" width="110" height="28" rx="14" fill="${fill}" stroke="${ink}" stroke-width="1.2"/>
+        <text x="310" y="63" text-anchor="middle" font-size="10.5" font-weight="600" fill="${ink}">${pill}</text>
+        <rect x="422" y="4" width="252" height="32" rx="8" fill="#f2faf6" stroke="#b9e2cd"/>
+        <text x="434" y="24" font-size="11.5" font-weight="600" fill="#117a52">1. Net → ${esc(inv.subcontractor.split(' (')[0])} (${gbp(s.net)})</text>
+        <rect x="422" y="43" width="252" height="32" rx="8" fill="#fefaf0" stroke="#ebd7a3"/>
+        <text x="434" y="63" font-size="11.5" font-weight="600" fill="#8a5a00">2. CIS ${s.rate}% → Tax Vault (${gbp(s.tax)})</text>
+        <rect x="422" y="82" width="252" height="32" rx="8" fill="#f0f2fe" stroke="#c7cffb"/>
+        <text x="434" y="102" font-size="11.5" font-weight="600" fill="#4354c8">3. SPL Memo → On-chain CIS receipt</text>
+      </svg>
+    </div>
     <div class="verdict ${verdict[0]}">${esc(verdict[1])}</div>
     <ul class="checks">${v.checks.map((c) => `<li class="${c.ok ? 'ok' : (c.ask || c.needsSecond) ? 'ask' : 'bad'}"><span class="i">${c.ok ? '✓' : (c.ask || c.needsSecond) ? '?' : '✕'}</span><div><div class="l">${esc(c.label)}</div><div class="d">${esc(c.detail)}${c.explorer ? ` · <a href="${c.explorer}" target="_blank">explorer</a>` : ''}</div></div></li>`).join('')}</ul>
     <div class="note">Receipt written on chain: <span class="mono">${esc(v.memo)}</span></div>
@@ -153,6 +198,14 @@ async function open(id) {
   if ($('#fix')) $('#fix').onclick = async () => { await fetch('/api/fix-rate/' + id, { method: 'POST' }); open(id); };
   if ($('#second')) $('#second').onclick = async () => { await fetch('/api/second/' + id, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: 'Brixmoor finance director (simulated)' }) }); open(id); };
   $('#pay').onclick = () => doPay(x, s);
+  if ($('#voice')) $('#voice').onclick = async () => {
+    const note = $('#voiceNote'); note.style.display = 'block'; note.textContent = 'Generating the voice…';
+    const r = await fetch('/api/voice/' + id);
+    if (!r.ok) { const j = await r.json().catch(() => ({})); note.textContent = 'Voice unavailable: ' + (j.error || r.status); return; }
+    const audio = new Audio(URL.createObjectURL(await r.blob()));
+    audio.play();
+    note.textContent = 'Playing the split, read by ElevenLabs. The human still approves the payment.';
+  };
 }
 async function doPay(x, s) {
   if (!confirm(`One devnet transaction: ${gbp(s.net)} to ${x.invoice.subcontractor} and ${gbp(s.tax)} to the CIS vault. Approve?`)) return;
@@ -180,6 +233,44 @@ $('#checkAll').onclick = async () => {
   $('#summary').innerHTML = `<b>${r.results.length} payments checked in ${r.ms} ms.</b> ${ready} ready · ${r.results.length - ready} held (${gbp(held)}) until a person decides.`;
   loadRun();
 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+$('#autopilotBtn').onclick = async () => {
+  const btn = $('#autopilotBtn');
+  btn.disabled = true; btn.textContent = '● Autopilot running…';
+  $('#autoBar').classList.add('show'); document.body.classList.add('auto-on');
+  $('#autoDot').style.background = '#34d399';
+  $('#autoLog').innerHTML = '';
+  const log = (cls, msg) => { $('#autoLog').innerHTML += `<div class="${cls}">[${new Date().toLocaleTimeString('en-GB')}] ${esc(msg)}</div>`; $('#autoLog').scrollTop = 9999; };
+  try {
+    $('#autoStatus').textContent = 'Step 1/3 · Auditing Sam Hughes historical files…';
+    log('ask', 'Replaying Sep–Nov 2026 invoices from the organisers’ data pack (synthetic)…');
+    $('#history').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await $('#replayBtn').onclick();
+    log('bad', 'FOUND £714.00 over-deducted (£578 Brixmoor at 30% + £136 Calloway tax on materials).');
+    await sleep(1100);
+    $('#autoStatus').textContent = 'Step 2/3 · Sweeping December payment run (signatures + HMRC + limits)…';
+    $('#run').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await $('#checkAll').onclick();
+    for (const item of run) {
+      await open(item.id);
+      const el = $('.verdict');
+      log(el.classList.contains('ok') ? 'ok' : el.classList.contains('ask') ? 'ask' : 'bad', `${item.title}: ${el.innerText}`);
+      await sleep(950);
+    }
+    await open('sam');
+    $('#autoStatus').textContent = 'Step 3/3 · Stopped on Sam HB-0445 · waiting for a person';
+    $('.flow-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#autoDot').style.background = '#fbbf24';
+    log('ok', 'Checks complete. Nothing was paid: every payment needs a person to approve it.');
+  } catch (e) {
+    log('bad', 'Stopped: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '▶ Run Autopilot';
+  }
+};
+const hideAuto = () => { $('#autoBar').classList.remove('show'); document.body.classList.remove('auto-on'); };
+$('#autoClose').onclick = hideAuto;
+$('#detail').addEventListener('click', (e) => { if (['fix', 'pay', 'second'].includes(e.target.id)) hideAuto(); });
 wallet(); loadRun();
 </script>
 </body>

@@ -135,7 +135,7 @@ export function splitTransaction(payer, mint, subOwner, vault, split, memo) {
   );
 }
 
-// One transaction, three instructions: net to the subcontractor, tax to the CIS vault, receipt memo.
+// One transaction: net to the subcontractor, tax to the CIS vault and a receipt memo (token accounts created if missing).
 // Solana executes all of them or none of them.
 export async function pay(item, opts = {}) {
   const cfg = readJson('data/config.json', null);
@@ -181,4 +181,13 @@ export function replay() {
     return { ...r, correctTax: s.tax, correctNet: s.net, actualTax, overPence: actualTax - s.tax,
       actualRateOnLabour: Math.round((actualTax / r.labourPence) * 1000) / 10 };
   });
+}
+
+// Writes a confirmed payment into the README, whether it currently shows a placeholder or "not yet sent".
+export function stampReadme(text, { url, vault, mint }) {
+  return text
+    .replace(/^- Split payment for HB-0445:.*$/m, `- Split payment for HB-0445: [confirmed devnet transaction](${url}) (two transfers, 1,250.00 and 290.00 tGBP, plus the memo)`)
+    .replace(/CIS vault: (_address_|`\w+`)/, `CIS vault: \`${vault}\``)
+    .replace(/tGBP mint: (_address_|not yet created|`\w+`)/, `tGBP mint: \`${mint}\``)
+    .replace(/^\| Devnet transfers.*$/m, '| Devnet transfers, memo, explorer links, duplicate search on chain | **Real** (Solana devnet) |');
 }

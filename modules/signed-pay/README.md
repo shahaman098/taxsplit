@@ -1,6 +1,6 @@
 # Signed Pay
 
-**Team:** _team name_ · **Track:** Solana × Superteam UK, "Money That Moves" · **Demo video:** _link_
+*A module in the TaxSplit repository. Team, track and demo video are in the [root README](../../README.md). Nothing here has been sent on devnet yet.*
 
 A small business pays a supplier only if the invoice is **signed by the supplier's own key**, and only to the address that key
 signed. A "we've changed our bank details" email can't fake that, because the scammer has the supplier's email, not the key.
@@ -50,13 +50,13 @@ Every existing control answers *"is this account real, and does it belong to thi
 Signed Pay answers it with the supplier's own key, then binds the answer to the payment with an on-chain memo.
 
 ## Verify it yourself
-- Genuine Brewline payment BE-4371: _devnet explorer link_ · token tGBP (mint _address_) · amount 228.00 · memo `SIGNEDPAY v1 BE-4371 …`
+- Genuine Brewline payment BE-4371 (228.00 tGBP, memo `SIGNEDPAY v1 BE-4371 …`): **not yet sent**, because the demo wallet had no devnet SOL.
 - Payer wallet: `AvR5JV5ePqiGro8Vdv8NmVGXjHtg65E2kS7bp2daVsmF` (devnet)
 
 ## What's real, staged and mocked
 | Part | Status |
 |---|---|
-| Devnet transfers, memos, explorer links, duplicate check against chain history | **Real** (Solana devnet) |
+| Devnet transfers, memos, explorer links, duplicate check against chain history | **Built, not yet sent** (the wallet is unfunded) |
 | Signing and verification | **Real** (tweetnacl ed25519) |
 | Brewline invoice BE-4289, £265.00 + £53.00 VAT = £318.00 | **From the pack** (`firm/inbox/20261116-1405-184-supplier-copy.eml`). Already paid by bank on 27 Nov (`clients/larkhall/bank/2026-11.csv`, row 62) |
 | Payment history to Brewline and Pressmark | **From the pack** (`starter/data/bank_lines.jsonl`, each row cites its bank file and row) |
@@ -105,8 +105,8 @@ tampered/redirected copies are blocked, and writes the real link and mint into t
   signed rotation plus a phone call, and suspicious amounts still need a second approver.
 - **"Why Solana?"** The supplier is already paid in stablecoin; the memo makes the payment prove which invoice it settled; fees are fractions of a cent
   and settlement is seconds, which is the reason a supplier will sign in the first place.
-- **"What is mocked?"** Supplier keys and the registry are local; tGBP is a test token; the second approver is the same browser. The transfers, memo,
-  signatures and duplicate check are real devnet.
+- **"What is mocked?"** Supplier keys and the registry are local; tGBP is a test token; the second approver is the same browser. The signatures run for
+  real; the devnet transfer has not been sent yet.
 
 ## First customer and first test
 A bookkeeping practice that pays suppliers for its small-business clients. First test before real money: can a supplier sign

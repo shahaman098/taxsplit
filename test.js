@@ -1,5 +1,6 @@
 // Offline checks, no devnet: the split maths, the replay totals and each payment-run verdict.
-import { cisSplit, replay, checkPayment, readJson } from './lib.js';
+import fs from 'fs';
+import { cisSplit, replay, checkPayment, readJson, stampReadme } from './lib.js';
 let fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : `got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
 
@@ -18,4 +19,6 @@ const fixed = { ...readJson('data/run.json', [])[0], contractorRatePct: 20 };
 const v = await checkPayment(fixed, { checkChain: false });
 eq('sam after rate fix passes', v.ok, true);
 eq('sam split after fix', [v.split.tax, v.split.net], [29000, 125000]);
+const stamped = stampReadme(fs.readFileSync(new URL('./README.md', import.meta.url), 'utf8'), { url: 'https://example.test/tx', vault: 'Vau1t', mint: 'M1nt' });
+eq('README takes a confirmed payment', ['https://example.test/tx', 'CIS vault: `Vau1t`', 'tGBP mint: `M1nt`', '**Real** (Solana devnet)'].every((x) => stamped.includes(x)), true);
 process.exit(fail ? 1 : 0);

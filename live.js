@@ -2,7 +2,7 @@
 // and write the real addresses and explorer link into the README.
 import { execFileSync } from 'child_process';
 import fs from 'fs';
-import { readJson, checkPayment, pay, keypair, explorer, gbp } from './lib.js';
+import { readJson, checkPayment, pay, keypair, explorer, gbp, stampReadme } from './lib.js';
 
 execFileSync('node', ['setup.js'], { stdio: 'inherit' });
 const cfg = readJson('data/config.json', null);
@@ -21,9 +21,5 @@ const again = await checkPayment(item);
 const dup = again.checks.find((c) => c.id === 'not-paid');
 console.log(dup && !dup.ok ? 'PASS duplicate blocked: ' + dup.detail : 'FAIL duplicate not blocked');
 
-const readme = fs.readFileSync('README.md', 'utf8')
-  .replace('_devnet explorer link_', explorer(first.signature))
-  .replace('CIS vault: _address_', `CIS vault: \`${cfg.vault}\``)
-  .replace('tGBP mint: _address_', `tGBP mint: \`${cfg.mint}\``);
-fs.writeFileSync('README.md', readme);
+fs.writeFileSync('README.md', stampReadme(fs.readFileSync('README.md', 'utf8'), { url: explorer(first.signature), vault: cfg.vault, mint: cfg.mint }));
 console.log('README updated. Contractor wallet:', keypair('payer').publicKey.toBase58());

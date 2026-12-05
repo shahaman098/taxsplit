@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node test.js",
     "setup": "node setup.js",
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "live": "node live.js"
   },
   "keywords": [],
