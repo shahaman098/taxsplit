@@ -201,7 +201,7 @@ async function open(id) {
   if ($('#voice')) $('#voice').onclick = async () => {
     const note = $('#voiceNote'); note.style.display = 'block'; note.textContent = 'Generating the voice…';
     const r = await fetch('/api/voice/' + id);
-    if (!r.ok) { const j = await r.json().catch(() => ({})); note.textContent = 'Voice unavailable: ' + (j.error || r.status); return; }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); const msg = String(j.detail || '').includes('text_to_speech') ? 'the ElevenLabs key needs the text_to_speech permission.' : (j.error || r.status); note.textContent = 'Voice unavailable: ' + msg; return; }
     const audio = new Audio(URL.createObjectURL(await r.blob()));
     audio.play();
     note.textContent = 'Playing the split, read by ElevenLabs. The human still approves the payment.';
